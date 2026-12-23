@@ -2,7 +2,12 @@
 
 狼途 LANGTU **T98 RGB** 键盘的单键灯光控制（Windows / C# / WinForms，设备为 2.4G 接收器 `VID_1A2C / PID_8FFF`）。协议不是官方文档里的，是抓官方驱动的 HID 报文逆出来的，实测可用。
 
-功能：左键点键帽上色、右键熄灭、勾选“按 N 次后熄灭”（每按一下变暗一档，按完自动熄），另有全键盘同色、全部熄灭、软件侧亮度缩放。
+仓库里有两个工程：
+
+| 工程 | 平台 | 说明 |
+|---|---|---|
+| `KeyLightGui` | 仅 Windows | WinForms 图形界面，98 键位按实物照片逐键重建，左键点键帽上色、右键熄灭，支持“按 N 次后熄灭”计数 |
+| `KeyLightCross` | Windows / Linux / macOS | 命令行版（`probe` / `keys` / `off` / `fill` / `set` / `demo` / `watch`），点灯走 HidSharp，按键在 Linux/macOS 直接读 HID 输入报告、Windows 用键盘钩子 |
 
 98 键布局不是官方 XML 里的 104 键，是按实物键盘照片逐键重建的（含一颗无字占位键）。
 
@@ -29,29 +34,25 @@
 ```
 
 验证过的对照：左 Shift `90` = 包5 槽0、`A` = 59 = 包3 槽5、`F` = 62 = 包3 槽8、`Z` = 89 = 包4 槽17。
-全部键的 `key_index` 见 `KeyLightGui/KeyMap.g.cs`。
+全部键的 `key_index` 见 `KeyLightGui/KeyMap.g.cs`（或 `KeyLightCross/KeyTable.g.cs`）。
 
 ## 编译与运行
 
-需要 .NET 10 SDK（直接用 VS 打开 `LangtuT98.sln` 也行）：
+需要 .NET 10 SDK（直接用 VS 打开 `LangtuT98.sln` 也行）。仓库里的两个生成物要先跑出来：
 
 ```powershell
 cd tools
-python gen_designer.py      # 先生成界面文件，见下节
+python gen_designer.py       # → KeyLightGui/MainForm.Designer.cs
+python gen_keytable.py       # → KeyLightCross/KeyTable.g.cs
 cd ..
-dotnet build -c Release
+dotnet build -c Release LangtuT98.sln
 ```
 
-## 界面 Designer 文件是生成的
+## 两个生成物
 
-`KeyLightGui/MainForm.Designer.cs`（约 2400 行）不在仓库里，由 `tools/gen_designer.py` 根据 `tools/layout.json`（98 键 1u 网格坐标）生成，只用到 Python 标准库：
+`KeyLightGui/MainForm.Designer.cs`（约 2400 行）由 `tools/gen_designer.py` 根据 `tools/layout.json` 生成：每个键帽都是普通 `System.Windows.Forms.Button`（`btnK0..btnK98`，`Tag = key_index`），在 VS 设计器里能直接拖动、改属性，不是“代码里画界面”。
 
-```powershell
-cd tools
-python gen_designer.py
-```
-
-生成后每个键帽都是普通 `System.Windows.Forms.Button`（`btnK0..btnK98`，`Tag = key_index`），在 VS 设计器里能直接拖动、改属性，不是“代码里画界面”。要改键位或大小，只改 `tools/layout.json` 再跑一次即可。
+`KeyLightCross/KeyTable.g.cs` 由 `tools/gen_keytable.py` 从同一份 `layout.json` 生成，给命令行版提供“键名 ↔ key_index”。要改键位或大小，只改 `tools/layout.json` 再跑两个脚本即可。
 
 ## 使用注意
 

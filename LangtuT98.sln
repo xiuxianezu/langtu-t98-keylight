@@ -4,6 +4,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KeyLightGui", "KeyLightGui\KeyLightGui.csproj", "{8B1E2F4A-1111-4C3A-9A10-000000000002}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KeyLightCross", "KeyLightCross\KeyLightCross.csproj", "{8B1E2F4A-1111-4C3A-9A10-000000000003}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -14,6 +16,10 @@ Global
 		{8B1E2F4A-1111-4C3A-9A10-000000000002}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8B1E2F4A-1111-4C3A-9A10-000000000002}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8B1E2F4A-1111-4C3A-9A10-000000000002}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8B1E2F4A-1111-4C3A-9A10-000000000003}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8B1E2F4A-1111-4C3A-9A10-000000000003}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8B1E2F4A-1111-4C3A-9A10-000000000003}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8B1E2F4A-1111-4C3A-9A10-000000000003}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
