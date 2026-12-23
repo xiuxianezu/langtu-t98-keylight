@@ -1,6 +1,13 @@
 # KeyLightCross —— 跨平台单键点灯（.NET 10，无 WinForms / 无系统钩子依赖）
 
-同一套代码在 **Windows / Linux / macOS** 上跑，用来控制狼途 LANGTU T98 RGB（2.4G 接收器 `VID_1A2C / PID_8FFF`）。
+同一套代码在 **Windows / Linux / macOS** 上跑，用来控制狼途 LANGTU T98 RGB。两种连接方式都支持：
+
+| 连接方式 | VID / PID | 灯光接口 | 说明 |
+|---|---|---|---|
+| 2.4G 接收器 | `1A2C` / `8FFF` | `MI_00`（in/out 65） | 键盘切到无线档 |
+| 有线 USB | `1A2C` / `A047` | `MI_00`（in/out 65） | 键盘插线，帧格式与接收器完全同构 |
+
+两路同时插着时 **有线优先**（`A047` → `8FFF`）。原因：接收器就算键盘不在无线档也会应答 `0x0E` 握手，光看握手无法区分哪一路真正连着键盘。
 
 ## 和 Windows 图形版的区别
 
@@ -48,10 +55,11 @@ dotnet publish -c Release -r osx-arm64 --self-contained -p:PublishSingleFile=tru
   ```
   # /etc/udev/rules.d/99-langtu-t98.rules
   SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1a2c", ATTRS{idProduct}=="8fff", MODE="0666"
+  SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1a2c", ATTRS{idProduct}=="a047", MODE="0666"
   ```
 
   ```bash
-  sudo udevadm control --reload && sudo udevadm trigger   # 之后重插接收器
+  sudo udevadm control --reload && sudo udevadm trigger   # 之后重插键盘
   ```
 
   按键走 `hidraw` 读输入报告，点灯同理。
