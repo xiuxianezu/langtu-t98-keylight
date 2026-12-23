@@ -1,13 +1,14 @@
 # langtu-t98-keylight
 
-狼途 LANGTU **T98 RGB** 键盘的单键灯光控制（Windows / C# / WinForms，设备为 2.4G 接收器 `VID_1A2C / PID_8FFF`）。协议不是官方文档里的，是抓官方驱动的 HID 报文逆出来的，实测可用。
+狼途 LANGTU **T98 RGB** 键盘的单键灯光控制（设备为 2.4G 接收器 `VID_1A2C / PID_8FFF`）。协议不是官方文档里的，是抓官方驱动的 HID 报文逆出来的，实测可用。
 
-仓库里有两个工程：
+仓库里有三个工程：
 
 | 工程 | 平台 | 说明 |
 |---|---|---|
 | `KeyLightGui` | 仅 Windows | WinForms 图形界面，98 键位按实物照片逐键重建，左键点键帽上色、右键熄灭，支持“按 N 次后熄灭”计数 |
 | `KeyLightCross` | Windows / Linux / macOS | 命令行版（`probe` / `keys` / `off` / `fill` / `set` / `demo` / `watch`），点灯走 HidSharp，按键在 Linux/macOS 直接读 HID 输入报告、Windows 用键盘钩子 |
+| `KeyLightAvalonia` | Windows / Linux / macOS | Avalonia 图形界面版（跨平台 GUI），键帽是 XAML 里的普通 `Button`，可在 VS / Rider 里可视化编辑；左键上色、右键熄灭、按 N 次熄灭、调色板 + 取色器 + 亮度 + 全灭/全同色 |
 
 98 键布局不是官方 XML 里的 104 键，是按实物键盘照片逐键重建的（含一颗无字占位键）。
 
@@ -38,21 +39,30 @@
 
 ## 编译与运行
 
-需要 .NET 10 SDK（直接用 VS 打开 `LangtuT98.sln` 也行）。仓库里的两个生成物要先跑出来：
+需要 .NET 10 SDK（直接用 VS 打开 `LangtuT98.sln` 也行）。仓库里的三个生成物要先跑出来：
 
 ```powershell
 cd tools
 python gen_designer.py       # → KeyLightGui/MainForm.Designer.cs
 python gen_keytable.py       # → KeyLightCross/KeyTable.g.cs
+python gen_axaml.py          # → KeyLightAvalonia/MainWindow.axaml
 cd ..
 dotnet build -c Release LangtuT98.sln
 ```
 
-## 两个生成物
+跑哪个工程：
+
+- Windows 图形版：`dotnet run --project KeyLightGui`
+- 跨平台图形版：`dotnet run --project KeyLightAvalonia`
+- 跨平台命令行：`dotnet run --project KeyLightCross -- set A FF0000`
+
+## 三个生成物
 
 `KeyLightGui/MainForm.Designer.cs`（约 2400 行）由 `tools/gen_designer.py` 根据 `tools/layout.json` 生成：每个键帽都是普通 `System.Windows.Forms.Button`（`btnK0..btnK98`，`Tag = key_index`），在 VS 设计器里能直接拖动、改属性，不是“代码里画界面”。
 
-`KeyLightCross/KeyTable.g.cs` 由 `tools/gen_keytable.py` 从同一份 `layout.json` 生成，给命令行版提供“键名 ↔ key_index”。要改键位或大小，只改 `tools/layout.json` 再跑两个脚本即可。
+`KeyLightAvalonia/MainWindow.axaml` 由 `tools/gen_axaml.py` 从同一份 `layout.json` 生成：键帽是普通 `Button`（`K0..K98`，`Tag = key_index`），键帽放在 `PanelKeys` 画布里，XAML 在 VS / Rider 里同样能可视化预览、改属性。`MainWindow.axaml.cs` 里只挂事件和逻辑。
+
+`KeyLightCross/KeyTable.g.cs` 由 `tools/gen_keytable.py` 从同一份 `layout.json` 生成，给命令行版提供“键名 ↔ key_index”。要改键位或大小，只改 `tools/layout.json` 再跑三个脚本即可。
 
 ## 使用注意
 
@@ -60,6 +70,7 @@ dotnet build -c Release LangtuT98.sln
 - 程序连接时会自动发 `0x0E → 0x07 → 0x0B` 切到自定义灯效。
 - `key_index = 0` 是那颗无字占位键，没有灯；Insert/PgUp/PgDn/Del 与几个键共用同一 `key_index`，点亮一颗会亮两颗（固件事实，不是 bug）。
 - 亮度是软件侧缩放（0–100%），固件本身还有 5 档硬件亮度。
+- Avalonia 版的 `ColorPicker` 要在 `App.axaml` 里额外引入 `avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml`，否则控件是一片空白。
 
 ## 免责声明
 
