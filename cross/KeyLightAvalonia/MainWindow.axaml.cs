@@ -97,7 +97,20 @@ namespace KeyLightAvalonia
             dev.Flush();
 
             foreach (var b in PanelKeys.Children.OfType<Button>())
-                if (TagOf(b) == idx) b.Background = new SolidColorBrush(c);
+                if (TagOf(b) == idx) PaintCap(b, c);
+        }
+
+        // 亮色键帽配深色字、暗色键帽配浅色字，字母始终看得清
+        static Color TextOn(Color bg)
+        {
+            int y = (bg.R * 299 + bg.G * 587 + bg.B * 114) / 1000;
+            return y > 130 ? Color.FromRgb(24, 24, 24) : Color.FromRgb(214, 220, 230);
+        }
+
+        static void PaintCap(Button b, Color bg)
+        {
+            b.Background = new SolidColorBrush(bg);
+            b.Foreground = new SolidColorBrush(TextOn(bg));
         }
 
         static int TagOf(Button b) => int.TryParse(b.Tag?.ToString(), out var v) ? v : 0;
@@ -116,7 +129,7 @@ namespace KeyLightAvalonia
                 var idx = TagOf(b);
                 if (idx <= 0) continue;
                 var (r, g, bl) = TableColor(dev, idx);
-                b.Background = new SolidColorBrush(Color.FromRgb((byte)r, (byte)g, (byte)bl));
+                PaintCap(b, Color.FromRgb((byte)r, (byte)g, (byte)bl));
             }
         }
 
