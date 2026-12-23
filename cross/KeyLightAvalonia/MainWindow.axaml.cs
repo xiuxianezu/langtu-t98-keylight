@@ -19,6 +19,7 @@ namespace KeyLightAvalonia
         bool countMode;
         int targetIdx = -1, countLeft, totalTimes = 3;
         int selIdx = -1;
+        bool syncingPicker;
 
         public MainWindow()
         {
@@ -51,11 +52,12 @@ namespace KeyLightAvalonia
 
             Picker.PropertyChanged += (s, e) =>
             {
-                if (e.Property != ColorPicker.ColorProperty) return;
+                if (e.Property != ColorPicker.ColorProperty || syncingPicker) return;
                 var c = Picker.Color;
                 if (c.A == 0) return;   // 还没选过色，忽略
                 current = Color.FromRgb(c.R, c.G, c.B);
                 Preview.Background = new SolidColorBrush(current);
+                RecolorSelection();
             };
 
             Opened += (s, e) => Connect();
@@ -195,12 +197,36 @@ namespace KeyLightAvalonia
         }
 
         // ── 侧栏 ──
+        // 点色块 / 拖取色器：直接改当前选中键的颜色，不用再按“点亮”
         public void OnPaletteClick(object sender, RoutedEventArgs e)
         {
-            if (sender is not Button b || b.Background is not SolidColorBrush brush) return;
-            current = brush.Color;
-            Preview.Background = brush;
+            if (sender is not Button b) return;
+
+            // 色值放在 Tag 里（"#RRGGBB"），比读 Button.Background 稳，不受主题影响
+            var tag = b.Tag?.ToString();
+            if (string.IsNullOrWhiteSpace(tag) || !Color.TryParse(tag, out var c)) return;
+
+            current = Color.FromRgb(c.R, c.G, c.B);
+            Preview.Background = new SolidColorBrush(current);
+
+            syncingPicker = true;
             Picker.Color = current;
+            syncingPicker = false;
+
+            RecolorSelection();
+        }
+
+        void RecolorSelection()
+        {
+            if (selIdx > 0)
+            {
+                Apply(selIdx, current);
+                Status.Text = $"  已改色 {selIdx}：{current.R},{current.G},{current.B}";
+            }
+            else
+            {
+                Status.Text = $"  当前颜色 {current.R},{current.G},{current.B}（左键点键帽点亮它会用这个色）";
+            }
         }
 
         public void OnAllOff(object sender, RoutedEventArgs e)
