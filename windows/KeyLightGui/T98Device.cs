@@ -6,10 +6,10 @@ using HidSharp;
 namespace KeyLightGui
 {
 
-// 设备层：狼途 T98 RGB，2.4G 接收器 VID_1A2C / PID_8FFF，灯光通道 MI_00
+// 设备层：狼途 T98 RGB。2.4G 接收器 VID_1A2C / PID_8FFF，有线直连 VID_1A2C / PID_A047，灯光通道都是 MI_00
 public class T98Device
 {
-    const int VID = 0x1A2C, PID = 0x8FFF;
+    const int VID = 0x1A2C, PID_24G = 0x8FFF, PID_WIRED = 0xA047;
 
     HidStream stream;
     readonly object gate = new object();
@@ -17,16 +17,29 @@ public class T98Device
     public const int Packets = 6, Slots = 18;
     public byte[] Table = new byte[Packets * Slots * 3];   // 扁平色表，按 key_index 槽位排列
 
+    /// <summary>当前用的是有线还是 2.4G（界面状态栏用）。</summary>
+    public int ConnectedPid { get; private set; }
+
     public bool IsOpen => stream != null;
 
     public bool Open()
     {
-        var dev = DeviceList.Local.GetHidDevices(VID, PID)
-                         .FirstOrDefault(d => d.DevicePath.Contains("mi_00"));
-        if (dev == null) return false;
-        stream = dev.Open();
-        stream.ReadTimeout = 300;
-        return true;
+        // 有线优先：接收器即使键盘不在无线模式也会应答，插着接收器时容易写错通道
+        foreach (var pid in new[] { PID_WIRED, PID_24G })
+        {
+            var dev = DeviceList.Local.GetHidDevices(VID, pid)
+                             .FirstOrDefault(d => d.DevicePath.Contains("mi_00"));
+            if (dev == null) continue;
+            try
+            {
+                stream = dev.Open();
+                stream.ReadTimeout = 300;
+                ConnectedPid = pid;
+                return true;
+            }
+            catch { stream = null; }
+        }
+        return false;
     }
 
     void Send(byte cmd, byte[] payload)
