@@ -57,6 +57,13 @@ namespace KeyLightGui
         static Color Scaled(Color c, int percent) =>
             Color.FromArgb(c.R * percent / 100, c.G * percent / 100, c.B * percent / 100);
 
+        // 键帽亮色时字改深色，暗色时字用浅色，保证字母看得清
+        static Color TextOn(Color bg)
+        {
+            int y = (bg.R * 299 + bg.G * 587 + bg.B * 114) / 1000;
+            return y > 130 ? Color.FromArgb(24, 24, 24) : Color.FromArgb(214, 220, 230);
+        }
+
         void ApplyColor(int idx, Color color)
         {
             if (idx <= 0) { lblStatus.Text = "  这个键没有灯（占位键）"; return; }
@@ -69,7 +76,10 @@ namespace KeyLightGui
             // 界面上所有对应这个 key_index 的键帽一起变色
             foreach (Control ctl in panelKeys.Controls)
                 if (ctl is Button b && b.Tag is int ti && ti == idx)
+                {
                     b.BackColor = c;
+                    b.ForeColor = TextOn(c);
+                }
         }
 
         void RefreshKeyButtons()
@@ -79,7 +89,9 @@ namespace KeyLightGui
                 if (!(ctl is Button b) || !(b.Tag is int idx) || idx <= 0) continue;
                 var (packet, slot) = SlotOf(idx);
                 var (r, g, bl) = dev.GetSlot(packet, slot);
-                b.BackColor = Color.FromArgb(r, g, bl);
+                var col = Color.FromArgb(r, g, bl);
+                b.BackColor = col;
+                b.ForeColor = TextOn(col);
             }
         }
 
