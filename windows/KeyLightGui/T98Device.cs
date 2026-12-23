@@ -17,7 +17,7 @@ public class T98Device
     public const int Packets = 6, Slots = 18;
     public byte[] Table = new byte[Packets * Slots * 3];   // 扁平色表，按 key_index 槽位排列
 
-    /// <summary>当前用的是有线还是 2.4G（界面状态栏用）。</summary>
+    // 当前用的是有线还是 2.4G（界面状态栏用）
     public int ConnectedPid { get; private set; }
 
     public bool IsOpen => stream != null;
