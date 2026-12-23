@@ -18,6 +18,7 @@ namespace KeyLightAvalonia
         int brightness = 100;
         bool countMode;
         int targetIdx = -1, countLeft, totalTimes = 3;
+        int selIdx = -1;
 
         public MainWindow()
         {
@@ -121,6 +122,7 @@ namespace KeyLightAvalonia
         {
             if (sender is not Button b) return;
             var idx = TagOf(b);
+            Select(b);
 
             Apply(idx, current);
             if (countMode && idx > 0)
@@ -140,9 +142,37 @@ namespace KeyLightAvalonia
         {
             if (sender is not Button b) return;
             if (!e.GetCurrentPoint(b).Properties.IsRightButtonPressed) return;
+            Select(b);
             Apply(TagOf(b), Colors.Black);
             Status.Text = $"  {b.Content} 已熄灭";
             e.Handled = true;
+        }
+
+        // ── 选中键（侧栏的“点亮 / 熄灭”按钮作用于它）──
+        void Select(Button b)
+        {
+            selIdx = TagOf(b);
+            SelInfo.Text = $"当前选中：{b.Content}（Tag {selIdx}）";
+            foreach (var x in PanelKeys.Children.OfType<Button>())
+            {
+                bool on = TagOf(x) == selIdx;
+                x.BorderBrush = new SolidColorBrush(on ? Color.FromRgb(0, 200, 255) : Color.FromRgb(70, 76, 86));
+                x.BorderThickness = new Thickness(on ? 2 : 1);
+            }
+        }
+
+        public void OnLight(object sender, RoutedEventArgs e)
+        {
+            if (selIdx <= 0) { Status.Text = "  先在键盘图上左键点一个键，再点“点亮”"; return; }
+            Apply(selIdx, current);
+            Status.Text = $"  已点亮 {selIdx}：颜色 {current.R},{current.G},{current.B}";
+        }
+
+        public void OnDark(object sender, RoutedEventArgs e)
+        {
+            if (selIdx <= 0) { Status.Text = "  先在键盘图上左键点一个键，再点“熄灭”"; return; }
+            Apply(selIdx, Colors.Black);
+            Status.Text = $"  已熄灭 {selIdx}";
         }
 
         // ── 计数 ──
@@ -184,6 +214,7 @@ namespace KeyLightAvalonia
         {
             var c = Scale(current, brightness);
             dev.SetAll(c.R, c.G, c.B);
+            dev.Flush();
             RefreshKeys();
             Status.Text = "  全键盘已点亮";
         }
