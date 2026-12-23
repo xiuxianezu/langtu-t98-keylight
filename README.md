@@ -2,13 +2,26 @@
 
 狼途 LANGTU **T98 RGB** 键盘的单键灯光控制（设备为 2.4G 接收器 `VID_1A2C / PID_8FFF`）。协议不是官方文档里的，是抓官方驱动的 HID 报文逆出来的，实测可用。
 
-仓库里有三个工程：
+## 目录结构
+
+Windows 版和跨平台版分开放，各自一个目录、各自一个解决方案，互不干扰：
+
+```
+windows/                     仅 Windows
+  LangtuT98.Windows.sln
+  KeyLightGui/               WinForms 图形界面
+cross/                       跨平台（Windows / Linux / macOS）
+  LangtuT98.Cross.sln
+  KeyLightCross/             命令行版
+  KeyLightAvalonia/          Avalonia 图形界面版
+tools/                       三个生成器 + 键位坐标 layout.json
+```
 
 | 工程 | 平台 | 说明 |
 |---|---|---|
-| `KeyLightGui` | 仅 Windows | WinForms 图形界面，98 键位按实物照片逐键重建，左键点键帽上色、右键熄灭，支持“按 N 次后熄灭”计数 |
-| `KeyLightCross` | Windows / Linux / macOS | 命令行版（`probe` / `keys` / `off` / `fill` / `set` / `demo` / `watch`），点灯走 HidSharp，按键在 Linux/macOS 直接读 HID 输入报告、Windows 用键盘钩子 |
-| `KeyLightAvalonia` | Windows / Linux / macOS | Avalonia 图形界面版（跨平台 GUI），键帽是 XAML 里的普通 `Button`，可在 VS / Rider 里可视化编辑；左键上色、右键熄灭、按 N 次熄灭、调色板 + 取色器 + 亮度 + 全灭/全同色 |
+| `windows/KeyLightGui` | 仅 Windows | WinForms 图形界面，98 键位按实物照片逐键重建，左键点键帽上色、右键熄灭，支持“按 N 次后熄灭”计数 |
+| `cross/KeyLightCross` | Windows / Linux / macOS | 命令行版（`probe` / `keys` / `off` / `fill` / `set` / `demo` / `watch`），点灯走 HidSharp，按键在 Linux/macOS 直接读 HID 输入报告、Windows 用键盘钩子 |
+| `cross/KeyLightAvalonia` | Windows / Linux / macOS | Avalonia 图形界面版（跨平台 GUI），键帽是 XAML 里的普通 `Button`，可在 VS / Rider 里可视化编辑；左键上色、右键熄灭、按 N 次熄灭、调色板 + 取色器 + 亮度 + 全灭/全同色 |
 
 98 键布局不是官方 XML 里的 104 键，是按实物键盘照片逐键重建的（含一颗无字占位键）。
 
@@ -35,34 +48,41 @@
 ```
 
 验证过的对照：左 Shift `90` = 包5 槽0、`A` = 59 = 包3 槽5、`F` = 62 = 包3 槽8、`Z` = 89 = 包4 槽17。
-全部键的 `key_index` 见 `KeyLightGui/KeyMap.g.cs`（或 `KeyLightCross/KeyTable.g.cs`）。
+全部键的 `key_index` 见 `windows/KeyLightGui/KeyMap.g.cs`（或 `cross/KeyLightCross/KeyTable.g.cs`）。
 
 ## 编译与运行
 
-需要 .NET 10 SDK（直接用 VS 打开 `LangtuT98.sln` 也行）。仓库里的三个生成物要先跑出来：
+需要 .NET 10 SDK。仓库里的三个生成物要先跑出来：
 
 ```powershell
 cd tools
-python gen_designer.py       # → KeyLightGui/MainForm.Designer.cs
-python gen_keytable.py       # → KeyLightCross/KeyTable.g.cs
-python gen_axaml.py          # → KeyLightAvalonia/MainWindow.axaml
-cd ..
-dotnet build -c Release LangtuT98.sln
+python gen_designer.py       # → windows/KeyLightGui/MainForm.Designer.cs
+python gen_keytable.py       # → cross/KeyLightCross/KeyTable.g.cs
+python gen_axaml.py          # → cross/KeyLightAvalonia/MainWindow.axaml
 ```
 
-跑哪个工程：
+Windows 版（只碰 `windows/`，不需要任何跨平台依赖）：
 
-- Windows 图形版：`dotnet run --project KeyLightGui`
-- 跨平台图形版：`dotnet run --project KeyLightAvalonia`
-- 跨平台命令行：`dotnet run --project KeyLightCross -- set A FF0000`
+```powershell
+dotnet build -c Release windows/LangtuT98.Windows.sln
+dotnet run --project windows/KeyLightGui
+```
+
+跨平台版：
+
+```powershell
+dotnet build -c Release cross/LangtuT98.Cross.sln
+dotnet run --project cross/KeyLightAvalonia
+dotnet run --project cross/KeyLightCross -- set A FF0000
+```
 
 ## 三个生成物
 
-`KeyLightGui/MainForm.Designer.cs`（约 2400 行）由 `tools/gen_designer.py` 根据 `tools/layout.json` 生成：每个键帽都是普通 `System.Windows.Forms.Button`（`btnK0..btnK98`，`Tag = key_index`），在 VS 设计器里能直接拖动、改属性，不是“代码里画界面”。
+`windows/KeyLightGui/MainForm.Designer.cs`（约 2400 行）由 `tools/gen_designer.py` 根据 `tools/layout.json` 生成：每个键帽都是普通 `System.Windows.Forms.Button`（`btnK0..btnK98`，`Tag = key_index`），在 VS 设计器里能直接拖动、改属性，不是“代码里画界面”。
 
-`KeyLightAvalonia/MainWindow.axaml` 由 `tools/gen_axaml.py` 从同一份 `layout.json` 生成：键帽是普通 `Button`（`K0..K98`，`Tag = key_index`），键帽放在 `PanelKeys` 画布里，XAML 在 VS / Rider 里同样能可视化预览、改属性。`MainWindow.axaml.cs` 里只挂事件和逻辑。
+`cross/KeyLightAvalonia/MainWindow.axaml` 由 `tools/gen_axaml.py` 从同一份 `layout.json` 生成：键帽是普通 `Button`（`K0..K98`，`Tag = key_index`），键帽放在 `PanelKeys` 画布里，XAML 在 VS / Rider 里同样能可视化预览、改属性。`MainWindow.axaml.cs` 里只挂事件和逻辑。
 
-`KeyLightCross/KeyTable.g.cs` 由 `tools/gen_keytable.py` 从同一份 `layout.json` 生成，给命令行版提供“键名 ↔ key_index”。要改键位或大小，只改 `tools/layout.json` 再跑三个脚本即可。
+`cross/KeyLightCross/KeyTable.g.cs` 由 `tools/gen_keytable.py` 从同一份 `layout.json` 生成，给命令行版提供“键名 ↔ key_index”。要改键位或大小，只改 `tools/layout.json` 再跑三个脚本即可。
 
 ## 使用注意
 

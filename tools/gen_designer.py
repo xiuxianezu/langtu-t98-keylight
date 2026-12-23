@@ -11,7 +11,7 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 layout = json.load(open(os.path.join(HERE, 'layout.json'), encoding='utf-8'))
-OUT = os.path.join(HERE, '..', 'KeyLightGui', 'MainForm.Designer.cs')
+OUT = os.path.join(HERE, '..', 'windows', 'KeyLightGui', 'MainForm.Designer.cs')
 
 PADW, PADH = 962, 362                     # panelKeys 画布尺寸
 seen, keys = set(), []

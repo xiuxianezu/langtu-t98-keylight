@@ -9,7 +9,7 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 layout = json.load(open(os.path.join(HERE, 'layout.json'), encoding='utf-8'))
-OUT = os.path.join(HERE, '..', 'KeyLightAvalonia', 'MainWindow.axaml')
+OUT = os.path.join(HERE, '..', 'cross', 'KeyLightAvalonia', 'MainWindow.axaml')
 
 PADW, PADH = 962, 362
 seen, keys = set(), []
@@ -101,3 +101,4 @@ text = '\n'.join(L) + '\n'
 with open(OUT, 'w', encoding='utf-8') as fh:
     fh.write(text)
 print('axaml generated, keys=%d -> %s' % (len(keys), os.path.normpath(OUT)))
+

@@ -9,7 +9,7 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 layout = json.load(open(os.path.join(HERE, 'layout.json'), encoding='utf-8'))
-OUT = os.path.join(HERE, '..', 'KeyLightCross', 'KeyTable.g.cs')
+OUT = os.path.join(HERE, '..', 'cross', 'KeyLightCross', 'KeyTable.g.cs')
 
 
 def cs(s):

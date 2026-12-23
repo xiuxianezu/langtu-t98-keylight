@@ -6,4 +6,7 @@ obj/
 .vs/
 
 # 生成物（由 tools/gen_designer.py 产出）
-KeyLightGui/MainForm.Designer.cs
+windows/KeyLightGui/MainForm.Designer.cs
+
+# 生成物（由 tools/gen_axaml.py 产出）
+cross/KeyLightAvalonia/MainWindow.axaml
