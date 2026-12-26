@@ -1,0 +1,556 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="KeyLightAvalonia.MainWindow"
+        Title="狼途 T98 RGB 单键点灯（跨平台）" Width="1300" Height="586" CanResize="False"
+        Background="#12141A" FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC">
+  <Canvas>
+    <Canvas x:Name="PanelKeys" Canvas.Left="0" Canvas.Top="0" Width="962" Height="362" Background="#12141A">
+    <Button x:Name="K0" Canvas.Left="655" Canvas.Top="56" Width="45" Height="37"
+            Content="F12" Tag="3" FontSize="10.9" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K1" Canvas.Left="605" Canvas.Top="56" Width="45" Height="37"
+            Content="F11" Tag="4" FontSize="10.9" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K2" Canvas.Left="556" Canvas.Top="56" Width="45" Height="37"
+            Content="F10" Tag="5" FontSize="10.9" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K3" Canvas.Left="506" Canvas.Top="56" Width="45" Height="37"
+            Content="F9" Tag="6" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K4" Canvas.Left="442" Canvas.Top="56" Width="45" Height="37"
+            Content="F8" Tag="7" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K5" Canvas.Left="392" Canvas.Top="56" Width="45" Height="37"
+            Content="F7" Tag="8" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K6" Canvas.Left="342" Canvas.Top="56" Width="45" Height="37"
+            Content="F6" Tag="9" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K7" Canvas.Left="293" Canvas.Top="56" Width="45" Height="37"
+            Content="F5" Tag="10" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K8" Canvas.Left="238" Canvas.Top="56" Width="45" Height="37"
+            Content="F4" Tag="11" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K9" Canvas.Left="189" Canvas.Top="56" Width="45" Height="37"
+            Content="F3" Tag="12" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K10" Canvas.Left="139" Canvas.Top="56" Width="45" Height="37"
+            Content="F2" Tag="13" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K11" Canvas.Left="89" Canvas.Top="56" Width="45" Height="37"
+            Content="F1" Tag="14" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K12" Canvas.Left="15" Canvas.Top="56" Width="45" Height="37"
+            Content="ESC" Tag="15" FontSize="10.9" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K13" Canvas.Left="15" Canvas.Top="98" Width="45" Height="37"
+            Content="`" Tag="16" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K14" Canvas.Left="65" Canvas.Top="98" Width="45" Height="37"
+            Content="1" Tag="17" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K15" Canvas.Left="114" Canvas.Top="98" Width="45" Height="37"
+            Content="2" Tag="18" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K16" Canvas.Left="164" Canvas.Top="98" Width="45" Height="37"
+            Content="3" Tag="19" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K17" Canvas.Left="213" Canvas.Top="98" Width="45" Height="37"
+            Content="4" Tag="20" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K18" Canvas.Left="263" Canvas.Top="98" Width="45" Height="37"
+            Content="5" Tag="21" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K19" Canvas.Left="313" Canvas.Top="98" Width="45" Height="37"
+            Content="6" Tag="22" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K20" Canvas.Left="362" Canvas.Top="98" Width="45" Height="37"
+            Content="7" Tag="23" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K21" Canvas.Left="412" Canvas.Top="98" Width="45" Height="37"
+            Content="8" Tag="24" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K22" Canvas.Left="461" Canvas.Top="98" Width="45" Height="37"
+            Content="9" Tag="25" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K23" Canvas.Left="511" Canvas.Top="98" Width="45" Height="37"
+            Content="0" Tag="26" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K24" Canvas.Left="561" Canvas.Top="98" Width="45" Height="37"
+            Content="-" Tag="27" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K25" Canvas.Left="610" Canvas.Top="98" Width="45" Height="37"
+            Content="=" Tag="28" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K26" Canvas.Left="660" Canvas.Top="98" Width="67" Height="37"
+            Content="BACKSPACE" Tag="29" FontSize="7.5" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K27" Canvas.Left="801" Canvas.Top="56" Width="45" Height="37"
+            Content="INS" Tag="30" FontSize="10.9" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K28" Canvas.Left="851" Canvas.Top="56" Width="45" Height="37"
+            Content="PU" Tag="32" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K29" Canvas.Left="752" Canvas.Top="98" Width="45" Height="37"
+            Content="LOCK" Tag="33" FontSize="9.2" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K30" Canvas.Left="801" Canvas.Top="98" Width="45" Height="37"
+            Content="/" Tag="34" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K31" Canvas.Left="851" Canvas.Top="98" Width="45" Height="37"
+            Content="×" Tag="35" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K32" Canvas.Left="900" Canvas.Top="98" Width="45" Height="37"
+            Content="−" Tag="36" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K33" Canvas.Left="900" Canvas.Top="140" Width="45" Height="79"
+            Content="+" Tag="37" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K34" Canvas.Left="851" Canvas.Top="140" Width="45" Height="37"
+            Content="9" Tag="38" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K35" Canvas.Left="801" Canvas.Top="140" Width="45" Height="37"
+            Content="8" Tag="39" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K36" Canvas.Left="752" Canvas.Top="140" Width="45" Height="37"
+            Content="7" Tag="40" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K37" Canvas.Left="900" Canvas.Top="56" Width="45" Height="37"
+            Content="PD" Tag="41" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K38" Canvas.Left="752" Canvas.Top="56" Width="45" Height="37"
+            Content="DEL" Tag="43" FontSize="10.9" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K39" Canvas.Left="682" Canvas.Top="140" Width="45" Height="37"
+            Content="\" Tag="44" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K40" Canvas.Left="635" Canvas.Top="140" Width="45" Height="37"
+            Content="]" Tag="45" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K41" Canvas.Left="585" Canvas.Top="140" Width="45" Height="37"
+            Content="[" Tag="46" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K42" Canvas.Left="536" Canvas.Top="140" Width="45" Height="37"
+            Content="P" Tag="47" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K43" Canvas.Left="486" Canvas.Top="140" Width="45" Height="37"
+            Content="O" Tag="48" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K44" Canvas.Left="437" Canvas.Top="140" Width="45" Height="37"
+            Content="I" Tag="49" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K45" Canvas.Left="387" Canvas.Top="140" Width="45" Height="37"
+            Content="U" Tag="50" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K46" Canvas.Left="337" Canvas.Top="140" Width="45" Height="37"
+            Content="Y" Tag="51" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K47" Canvas.Left="288" Canvas.Top="140" Width="45" Height="37"
+            Content="T" Tag="52" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K48" Canvas.Left="238" Canvas.Top="140" Width="45" Height="37"
+            Content="R" Tag="53" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K49" Canvas.Left="189" Canvas.Top="140" Width="45" Height="37"
+            Content="E" Tag="54" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K50" Canvas.Left="139" Canvas.Top="140" Width="45" Height="37"
+            Content="W" Tag="55" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K51" Canvas.Left="89" Canvas.Top="140" Width="45" Height="37"
+            Content="Q" Tag="56" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K52" Canvas.Left="15" Canvas.Top="140" Width="69" Height="37"
+            Content="TAB" Tag="57" FontSize="10.9" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K53" Canvas.Left="15" Canvas.Top="183" Width="82" Height="37"
+            Content="CAPS" Tag="58" FontSize="9.2" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K54" Canvas.Left="102" Canvas.Top="183" Width="45" Height="37"
+            Content="A" Tag="59" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K55" Canvas.Left="151" Canvas.Top="183" Width="45" Height="37"
+            Content="S" Tag="60" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K56" Canvas.Left="201" Canvas.Top="183" Width="45" Height="37"
+            Content="D" Tag="61" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K57" Canvas.Left="251" Canvas.Top="183" Width="45" Height="37"
+            Content="F" Tag="62" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K58" Canvas.Left="300" Canvas.Top="183" Width="45" Height="37"
+            Content="G" Tag="63" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K59" Canvas.Left="350" Canvas.Top="183" Width="45" Height="37"
+            Content="H" Tag="64" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K60" Canvas.Left="399" Canvas.Top="183" Width="45" Height="37"
+            Content="J" Tag="65" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K61" Canvas.Left="449" Canvas.Top="183" Width="45" Height="37"
+            Content="K" Tag="66" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K62" Canvas.Left="499" Canvas.Top="183" Width="45" Height="37"
+            Content="L" Tag="67" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K63" Canvas.Left="548" Canvas.Top="183" Width="45" Height="37"
+            Content=";" Tag="68" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K64" Canvas.Left="595" Canvas.Top="183" Width="37" Height="37"
+            Content="'" Tag="69" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K65" Canvas.Left="638" Canvas.Top="183" Width="89" Height="37"
+            Content="ENTER" Tag="70" FontSize="9.2" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K66" Canvas.Left="752" Canvas.Top="183" Width="45" Height="37"
+            Content="4" Tag="71" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K67" Canvas.Left="801" Canvas.Top="183" Width="45" Height="37"
+            Content="5" Tag="72" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K68" Canvas.Left="851" Canvas.Top="183" Width="45" Height="37"
+            Content="6" Tag="73" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K69" Canvas.Left="900" Canvas.Top="225" Width="45" Height="79"
+            Content="ENTER" Tag="74" FontSize="9.2" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K70" Canvas.Left="851" Canvas.Top="225" Width="45" Height="37"
+            Content="3" Tag="75" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K71" Canvas.Left="801" Canvas.Top="225" Width="45" Height="37"
+            Content="2" Tag="76" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K72" Canvas.Left="752" Canvas.Top="225" Width="45" Height="37"
+            Content="1" Tag="77" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K73" Canvas.Left="672" Canvas.Top="225" Width="35" Height="37"
+            Content="▲" Tag="78" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K74" Canvas.Left="585" Canvas.Top="225" Width="82" Height="37"
+            Content="SHIFT" Tag="79" FontSize="9.2" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K75" Canvas.Left="538" Canvas.Top="225" Width="43" Height="37"
+            Content="?" Tag="80" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K76" Canvas.Left="490" Canvas.Top="225" Width="43" Height="37"
+            Content="." Tag="81" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K77" Canvas.Left="442" Canvas.Top="225" Width="43" Height="37"
+            Content="," Tag="82" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K78" Canvas.Left="394" Canvas.Top="225" Width="43" Height="37"
+            Content="M" Tag="83" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K79" Canvas.Left="346" Canvas.Top="225" Width="43" Height="37"
+            Content="N" Tag="84" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K80" Canvas.Left="298" Canvas.Top="225" Width="43" Height="37"
+            Content="B" Tag="85" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K81" Canvas.Left="250" Canvas.Top="225" Width="43" Height="37"
+            Content="V" Tag="86" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K82" Canvas.Left="203" Canvas.Top="225" Width="43" Height="37"
+            Content="C" Tag="87" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K83" Canvas.Left="155" Canvas.Top="225" Width="43" Height="37"
+            Content="X" Tag="88" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K84" Canvas.Left="107" Canvas.Top="225" Width="43" Height="37"
+            Content="Z" Tag="89" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K85" Canvas.Left="15" Canvas.Top="225" Width="87" Height="37"
+            Content="SHIFT" Tag="90" FontSize="9.2" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K86" Canvas.Left="15" Canvas.Top="267" Width="57" Height="37"
+            Content="CTRL" Tag="91" FontSize="9.2" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K87" Canvas.Left="77" Canvas.Top="267" Width="45" Height="37"
+            Content="WIN" Tag="92" FontSize="10.9" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K88" Canvas.Left="124" Canvas.Top="267" Width="45" Height="37"
+            Content="ALT" Tag="93" FontSize="10.9" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K89" Canvas.Left="171" Canvas.Top="267" Width="290" Height="37"
+            Content="SPACE" Tag="94" FontSize="9.2" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K90" Canvas.Left="466" Canvas.Top="267" Width="45" Height="37"
+            Content="ALT" Tag="95" FontSize="10.9" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K91" Canvas.Left="514" Canvas.Top="267" Width="45" Height="37"
+            Content="FN" Tag="97" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K92" Canvas.Left="561" Canvas.Top="267" Width="57" Height="37"
+            Content="CTRL" Tag="98" FontSize="9.2" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K93" Canvas.Left="633" Canvas.Top="267" Width="35" Height="37"
+            Content="◀" Tag="99" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K94" Canvas.Left="672" Canvas.Top="267" Width="35" Height="37"
+            Content="▼" Tag="100" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K95" Canvas.Left="712" Canvas.Top="267" Width="35" Height="37"
+            Content="▶" Tag="101" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K96" Canvas.Left="752" Canvas.Top="267" Width="94" Height="37"
+            Content="0" Tag="102" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K97" Canvas.Left="851" Canvas.Top="267" Width="45" Height="37"
+            Content="DEL" Tag="103" FontSize="10.9" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    <Button x:Name="K98" Canvas.Left="707" Canvas.Top="56" Width="40" Height="37"
+            Content="" Tag="0" FontSize="11.7" Padding="0" CornerRadius="3"
+            Background="#262930" Foreground="#BEC4CE" BorderBrush="#464C56" BorderThickness="1"
+            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            FontFamily="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC"/>
+    </Canvas>
+    <Border Canvas.Left="980" Canvas.Top="10" Width="308" Height="520" Background="#181B21"
+            BorderBrush="#2C313A" BorderThickness="1" CornerRadius="4">
+      <StackPanel Margin="14" Spacing="8">
+        <TextBlock Text="单键点灯" Foreground="#00C8FF" FontSize="19" FontWeight="Bold"/>
+        <Border x:Name="Preview" Height="26" Background="#FF2828" BorderBrush="#2C313A" BorderThickness="1"/>
+        <WrapPanel x:Name="Palette" ItemWidth="46" ItemHeight="32">
+          <Button x:Name="C0" Content="" Width="41" Height="28" Margin="0,0,4,4" Padding="0"
+                  Tag="#FF2828" Background="#FF2828" Foreground="White" Click="OnPaletteClick"/>
+          <Button x:Name="C1" Content="" Width="41" Height="28" Margin="0,0,4,4" Padding="0"
+                  Tag="#FF8C00" Background="#FF8C00" Foreground="White" Click="OnPaletteClick"/>
+          <Button x:Name="C2" Content="" Width="41" Height="28" Margin="0,0,4,4" Padding="0"
+                  Tag="#FFDC00" Background="#FFDC00" Foreground="White" Click="OnPaletteClick"/>
+          <Button x:Name="C3" Content="" Width="41" Height="28" Margin="0,0,4,4" Padding="0"
+                  Tag="#00DC78" Background="#00DC78" Foreground="White" Click="OnPaletteClick"/>
+          <Button x:Name="C4" Content="" Width="41" Height="28" Margin="0,0,4,4" Padding="0"
+                  Tag="#00C8FF" Background="#00C8FF" Foreground="White" Click="OnPaletteClick"/>
+          <Button x:Name="C5" Content="" Width="41" Height="28" Margin="0,0,4,4" Padding="0"
+                  Tag="#3C5AFF" Background="#3C5AFF" Foreground="White" Click="OnPaletteClick"/>
+          <Button x:Name="C6" Content="" Width="41" Height="28" Margin="0,0,4,4" Padding="0"
+                  Tag="#A03CFF" Background="#A03CFF" Foreground="White" Click="OnPaletteClick"/>
+          <Button x:Name="C7" Content="" Width="41" Height="28" Margin="0,0,4,4" Padding="0"
+                  Tag="#FF3CB4" Background="#FF3CB4" Foreground="White" Click="OnPaletteClick"/>
+          <Button x:Name="C8" Content="" Width="41" Height="28" Margin="0,0,4,4" Padding="0"
+                  Tag="#FFFFFF" Background="#FFFFFF" Foreground="White" Click="OnPaletteClick"/>
+          <Button x:Name="C9" Content="" Width="41" Height="28" Margin="0,0,4,4" Padding="0"
+                  Tag="#78FFC8" Background="#78FFC8" Foreground="White" Click="OnPaletteClick"/>
+          <Button x:Name="C10" Content="" Width="41" Height="28" Margin="0,0,4,4" Padding="0"
+                  Tag="#C8C8C8" Background="#C8C8C8" Foreground="White" Click="OnPaletteClick"/>
+          <Button x:Name="C11" Content="灭" Width="41" Height="28" Margin="0,0,4,4" Padding="0"
+                  Tag="#000000" Background="#000000" Foreground="White" Click="OnPaletteClick"/>
+        </WrapPanel>
+        <ColorPicker x:Name="Picker" Color="#FF2828" IsAlphaVisible="False" HorizontalAlignment="Stretch"/>
+        <TextBlock Text="亮度（软件缩放）" Foreground="#969EAA"/>
+        <Slider x:Name="Bright" Minimum="0" Maximum="100" Value="100"/>
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <CheckBox x:Name="ChkCount" Content="按 N 次后熄灭" VerticalAlignment="Center"/>
+          <NumericUpDown x:Name="NumTimes" Minimum="1" Maximum="50" Value="3" Width="92"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button x:Name="BtnLight" Content="点亮" Click="OnLight" Width="132"/>
+          <Button x:Name="BtnDark" Content="熄灭" Click="OnDark" Width="132"/>
+        </StackPanel>
+        <TextBlock x:Name="SelInfo" Text="当前未选中键：先左键点一个键帽" Foreground="#969EAA"/>
+        <Button x:Name="BtnAllOff" Content="全部熄灭" Click="OnAllOff" HorizontalAlignment="Stretch"/>
+        <Button x:Name="BtnAllOn" Content="全键盘同色" Click="OnAllOn" HorizontalAlignment="Stretch"/>
+        <Button x:Name="BtnReconnect" Content="重新连接键盘" Click="OnReconnect" HorizontalAlignment="Stretch"/>
+        <TextBlock Text="左键点键帽上色 / 右键熄灭&#10;运行前请先退出官方驱动。" Foreground="#828A96" TextWrapping="Wrap"/>
+      </StackPanel>
+    </Border>
+    <TextBlock x:Name="Status" Canvas.Left="10" Canvas.Top="540" Width="1278" Height="40"
+               Foreground="#A0A8B4" VerticalAlignment="Center"/>
+  </Canvas>
+</Window>

@@ -16,8 +16,9 @@ public class T98Device
 
     public const int Packets = 6, Slots = 18;
     public byte[] Table = new byte[Packets * Slots * 3];   // 扁平色表，按 key_index 槽位排列
+    public readonly bool[] Dirty = new bool[Packets];      // 哪些包有变化（跟弹时只发变化的包）
 
-    // 当前用的是有线还是 2.4G（界面状态栏用）
+    /// <summary>当前用的是有线还是 2.4G（界面状态栏用）。</summary>
     public int ConnectedPid { get; private set; }
 
     public bool IsOpen => stream != null;
@@ -91,10 +92,29 @@ public class T98Device
     // 直接发一帧（调试用）
     public void SendRaw(byte cmd, byte[] payload) => Send(cmd, payload);
 
+    // 只下发有变化的包，给跟弹用（20ms 一帧也扛得住）
+    public void FlushDirty()
+    {
+        lock (gate)
+        {
+            if (!IsOpen) return;
+            for (byte p = 0; p < Packets; p++)
+            {
+                if (!Dirty[p]) continue;
+                var payload = new byte[57];
+                Array.Copy(Table, p * 54, payload, 0, 54);
+                Send((byte)(0xF6 + p), payload);
+                Dirty[p] = false;
+                Thread.Sleep(5);
+            }
+        }
+    }
+
     public void SetSlot(int packet, int slot, byte r, byte g, byte b)
     {
         int o = packet * 54 + slot * 3;
         Table[o] = r; Table[o + 1] = g; Table[o + 2] = b;
+        Dirty[packet] = true;
     }
 
     public (byte r, byte g, byte b) GetSlot(int packet, int slot)
@@ -106,6 +126,7 @@ public class T98Device
     public void Fill(byte r, byte g, byte b)
     {
         for (int i = 0; i < Table.Length; i += 3) { Table[i] = r; Table[i + 1] = g; Table[i + 2] = b; }
+        for (int p = 0; p < Packets; p++) Dirty[p] = true;
     }
 
     public void Close()
@@ -114,3 +135,4 @@ public class T98Device
     }
 }
 }
+

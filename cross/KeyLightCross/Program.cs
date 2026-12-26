@@ -85,9 +85,10 @@ namespace KeyLightCross
 
             if (cmd == "probe")
             {
-                Console.WriteLine($"灯光通道: {(light ? "OK" : "不可用")}");
+                Console.WriteLine($"灯光通道: {(light ? "OK" : "不可用")}" +
+                                  (light ? $"（PID {kb.ConnectedPid:X4} {(kb.ConnectedPid == T98Hid.PidWired ? "有线" : "2.4G 接收器")}）" : ""));
                 var keyOk = kb.KeyCaptureAvailable;
-                Console.WriteLine($"按键通道: {(keyOk ? "OK" : "不可用")}{(keyOk && !keys ? "（Windows 键盘钩子）" : "")}");
+                Console.WriteLine($"按键通道: {(keyOk ? "OK" : "不可用")}{(keyOk && !keys ? "（Windows 键状态轮询）" : "")}");
                 if (light) Console.WriteLine($"  灯光接口 {kb.LightDevice.DevicePath}");
                 if (keys) Console.WriteLine($"  按键接口 {kb.KeyDevice.DevicePath}");
                 else if (kb.KeyOpenError != "") Console.WriteLine("  按键接口打不开:" + kb.KeyOpenError);
@@ -171,15 +172,16 @@ namespace KeyLightCross
 
             if (!kb.KeyCaptureAvailable)
             {
-                Console.Error.WriteLine("警告：按键通道不可用，无法计数 —— 演示结束。");
+                Console.Error.WriteLine("警告：按键通道不可用，只能用 watch 之外的设备自行验证 —— 演示结束。");
                 return 2;
             }
 
-            int count = 0;
+            int count = 0, last = -1;
             kb.KeyDown += (hit, n) =>
             {
                 if (hit != idx) return;
                 int c = System.Threading.Interlocked.Increment(ref count);
+                if (c == last) return;
 
                 int left = times - c;
                 if (left <= 0)
@@ -235,9 +237,10 @@ namespace KeyLightCross
             Console.WriteLine("排查提示：");
             Console.WriteLine("  Windows：先退出官方 DeviceDriver.exe；驱动没装也能用（HID 是系统自带的）。");
             Console.WriteLine("  Linux：需要 udev 规则放行 hidraw，例如 /etc/udev/rules.d/99-langtu-t98.rules");
-            Console.WriteLine("         SUBSYSTEM==\\\"hidraw\\\", ATTRS{idVendor}==\\\"1a2c\\\", ATTRS{idProduct}==\\\"8fff\\\", MODE=\\\"0666\\\"");
+            Console.WriteLine("         SUBSYSTEM==\"hidraw\", ATTRS{idVendor}==\"1a2c\", ATTRS{idProduct}==\"8fff\", MODE=\"0666\"");
             Console.WriteLine("         然后 sudo udevadm control --reload && sudo udevadm trigger，重新插接收器。");
             Console.WriteLine("  macOS：HidSharp 的 macOS 后端能力有限；若读按键失败，用 sudo 运行或改用 hidapi 方案。");
         }
     }
 }
+

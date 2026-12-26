@@ -1,12 +1,11 @@
 # 在 Windows 上直接打出 macOS 可用的 .app 包（Avalonia 跨平台工程）
 # 用法：
-#   pwsh -NoProfile -ExecutionPolicy Bypass -File tools\build_mac.ps1              # arm64 + x64 都打
-#   pwsh -NoProfile -ExecutionPolicy Bypass -File tools\build_mac.ps1 -Arch arm64   # 只打 Apple 芯片
+#   powershell -ExecutionPolicy Bypass -File tools\build_mac.ps1              # arm64 + x64 都打
+#   powershell -ExecutionPolicy Bypass -File tools\build_mac.ps1 -Arch arm64   # 只打 Apple 芯片
 #
 # 产物：out\mac\T98KeyLight-arm64.app.zip / T98KeyLight-x64.app.zip
 # 拷到 Mac 后解压 -> 右键“打开”放行一次（未签名），或用终端：
 #   xattr -dr com.apple.quarantine T98KeyLight.app
-#   chmod +x T98KeyLight.app/Contents/MacOS/T98KeyLightAvalonia
 
 param(
     [ValidateSet('arm64', 'x64', 'both')]

@@ -2,7 +2,6 @@
 
 在 tools 目录里执行：python gen_axaml.py
 键帽全部是普通 Button（Name=K0..K98，Tag=key_index），XAML 可在 VS / Rider 里直接可视化编辑。
-色块按钮的色值放在 Tag="#RRGGBB"，代码读 Tag 取色，不受主题影响。
 """
 
 import json
@@ -95,7 +94,7 @@ A('        <TextBlock x:Name="SelInfo" Text="当前未选中键：先左键点�
 A('        <Button x:Name="BtnAllOff" Content="全部熄灭" Click="OnAllOff" HorizontalAlignment="Stretch"/>')
 A('        <Button x:Name="BtnAllOn" Content="全键盘同色" Click="OnAllOn" HorizontalAlignment="Stretch"/>')
 A('        <Button x:Name="BtnReconnect" Content="重新连接键盘" Click="OnReconnect" HorizontalAlignment="Stretch"/>')
-A('        <TextBlock Text="左键点键帽上色 / 右键熄灭&#10;点色块或取色器会直接改选中键颜色&#10;运行前请先退出官方驱动。" Foreground="#828A96" TextWrapping="Wrap"/>')
+A('        <TextBlock Text="左键点键帽上色 / 右键熄灭&#10;运行前请先退出官方驱动。" Foreground="#828A96" TextWrapping="Wrap"/>')
 A('      </StackPanel>')
 A('    </Border>')
 A('    <TextBlock x:Name="Status" Canvas.Left="10" Canvas.Top="540" Width="1278" Height="40"')
@@ -107,3 +106,4 @@ text = '\n'.join(L) + '\n'
 with open(OUT, 'w', encoding='utf-8') as fh:
     fh.write(text)
 print('axaml generated, keys=%d -> %s' % (len(keys), os.path.normpath(OUT)))
+

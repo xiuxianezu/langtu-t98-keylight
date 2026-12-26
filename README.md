@@ -2,6 +2,10 @@
 
 狼途 LANGTU **T98 RGB** 键盘的单键灯光控制。两种连接方式都支持：**2.4G 接收器 `VID_1A2C / PID_8FFF`**、**有线 USB 直连 `VID_1A2C / PID_A047`**（两者帧格式完全同构）。协议不是官方文档里的，是抓官方驱动的 HID 报文逆出来的，实测可用。
 
+> 本仓库只放**键盘（键灯）**相关的东西：WinForms 图形版、跨平台命令行版、Avalonia 图形版，以及键位生成器。
+> 弹奏用的另一个程序「**口袋吉他 PocketGuitar**」（琴颈指板 / 简谱 / 唱名 / 五线谱 / 瀑布流跟弹 / sforzando 音源）已经独立成库：
+> <https://github.com/xiuxianezu/PocketGuitar>
+
 ## 目录结构
 
 Windows 版和跨平台版分开放，各自一个目录、各自一个解决方案，互不干扰：
@@ -9,17 +13,17 @@ Windows 版和跨平台版分开放，各自一个目录、各自一个解决方
 ```
 windows/                     仅 Windows
   LangtuT98.Windows.sln
-  KeyLightGui/               WinForms 图形界面
+  KeyLightGui/               WinForms 图形界面（点灯 + MIDI 跟弹 + 瀑布流游戏）
 cross/                       跨平台（Windows / Linux / macOS）
   LangtuT98.Cross.sln
   KeyLightCross/             命令行版
   KeyLightAvalonia/          Avalonia 图形界面版
-tools/                       三个生成器 + 键位坐标 layout.json
+tools/                       三个生成器 + 键位坐标 layout.json + 截图/探测脚本
 ```
 
 | 工程 | 平台 | 说明 |
 |---|---|---|
-| `windows/KeyLightGui` | 仅 Windows | WinForms 图形界面，98 键位按实物照片逐键重建，左键点键帽上色、右键熄灭，支持“按 N 次后熄灭”计数 |
+| `windows/KeyLightGui` | 仅 Windows | WinForms 图形界面，98 键位按实物照片逐键重建；左键点键帽上色、右键熄灭、「按 N 次后熄灭」计数、亮度缩放、全灭/全键同色。另含 **MIDI 跟弹练习**（开 `.mid` 走谱，黄=该按/绿=按对/红=按错，等待型或原速两种节奏，可示范发声与统计命中）、**瀑布流弹奏小游戏**（Perfect/Great/Good/Miss 判定、连击计分、S~D 评级、键盘/钢琴 88 键/吉他 6 弦三种视图）、**按键转 MIDI 输出**（键盘当 MIDI 键盘，可接到 GS Wavetable 或 loopMIDI 给 DAW 用） |
 | `cross/KeyLightCross` | Windows / Linux / macOS | 命令行版（`probe` / `keys` / `off` / `fill` / `set` / `demo` / `watch`），点灯走 HidSharp，按键在 Linux/macOS 直接读 HID 输入报告、Windows 用键盘钩子 |
 | `cross/KeyLightAvalonia` | Windows / Linux / macOS | Avalonia 图形界面版（跨平台 GUI），键帽是 XAML 里的普通 `Button`，可在 VS / Rider 里可视化编辑；左键上色、右键熄灭、按 N 次熄灭、调色板 + 取色器 + 亮度 + 全灭/全同色 |
 
@@ -61,7 +65,7 @@ tools/                       三个生成器 + 键位坐标 layout.json
 
 ## 编译与运行
 
-需要 .NET 10 SDK。仓库里的三个生成物要先跑出来：
+需要 .NET 10 SDK。三个生成物（`MainForm.Designer.cs` / `MainWindow.axaml` / `KeyTable.g.cs`）已经随仓库提交，**直接 clone 就能编译**；只有改了 `tools/layout.json`（键位/键帽大小）才需要重跑生成器：
 
 ```powershell
 cd tools
@@ -85,7 +89,7 @@ dotnet run --project cross/KeyLightAvalonia
 dotnet run --project cross/KeyLightCross -- set A FF0000
 ```
 
-## 三个生成物
+## 三个生成物（已入库，改了才重生成）
 
 `windows/KeyLightGui/MainForm.Designer.cs`（约 2400 行）由 `tools/gen_designer.py` 根据 `tools/layout.json` 生成：每个键帽都是普通 `System.Windows.Forms.Button`（`btnK0..btnK98`，`Tag = key_index`），在 VS 设计器里能直接拖动、改属性，不是“代码里画界面”。
 

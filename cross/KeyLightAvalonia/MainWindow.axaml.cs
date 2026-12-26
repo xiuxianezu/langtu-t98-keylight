@@ -81,7 +81,7 @@ namespace KeyLightAvalonia
             dev.StartKeyReader();
 
             RefreshKeys();
-            Status.Text = $"  键盘已连接（1A2C / 8FFF），按键来源：{dev.KeySource}";
+            Status.Text = $"  键盘已连接（1A2C / {dev.ConnectedPid:X4}，{(dev.ConnectedPid == T98Hid.PidWired ? "有线" : "2.4G")}），按键来源：{dev.KeySource}";
         }
 
         // ── 上色 ──

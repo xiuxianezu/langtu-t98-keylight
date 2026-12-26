@@ -49,11 +49,11 @@ namespace KeyLightCross
                 var list = AllDevices();
                 return list
                     .OrderBy(d => d.DevicePath)
-                    .Select(d => $\"{d.DevicePath}\n    in={d.MaxInputReportLength} out={d.MaxOutputReportLength}\")
-                    .DefaultIfEmpty(\"(没有找到 VID_1A2C 的 HID 设备：2.4G 接收器 PID 8FFF，有线 PID A047)\")
+                    .Select(d => $"{d.DevicePath}\n    in={d.MaxInputReportLength} out={d.MaxOutputReportLength}")
+                    .DefaultIfEmpty("(没有找到 VID_1A2C 的 HID 设备：2.4G 接收器 PID 8FFF，有线 PID A047)")
                     .ToArray();
             }
-            catch (Exception e) { return new[] { \"枚举失败: \" + e.Message }; }
+            catch (Exception e) { return new[] { "枚举失败: " + e.Message }; }
         }
 
         /// <summary>用 0x0E 握手试探这个接口后面是不是“当前真正连着键盘”的那一路（有回包才算）。</summary>

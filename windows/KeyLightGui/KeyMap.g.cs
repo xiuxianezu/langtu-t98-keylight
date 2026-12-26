@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace KeyLightGui
 {
-// 自动生成：官方 kb-kb600t.xml 的 key_index → 色表槽位 (包号, 槽号)
+// 自动生成：官方 kb-k600t.xml 的 key_index → 色表槽位 (包号, 槽号)
 // 已实测校验：(3,1)=Q、(3,4)=A，固件按 key_index 顺序取色，不是按物理行列
 public static class KeyMap
 {

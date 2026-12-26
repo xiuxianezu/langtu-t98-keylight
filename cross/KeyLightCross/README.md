@@ -15,7 +15,7 @@
 |---|---|---|
 | 平台 | 仅 Windows | Windows / Linux / macOS |
 | 界面 | 98 键可视界面，点键帽上色 | 命令行子命令 |
-| 按键来源 | `WH_KEYBOARD_LL` 钩子 | Linux/macOS：直接读键盘 HID 输入报告；Windows：钩子（装不上退化为轮询） |
+| 按键来源 | `WH_KEYBOARD_LL` 钩子 | Linux/macOS：直接读键盘 HID 输入报告；Windows：钩子（装不上退化为键状态轮询） |
 | 灯光协议 | 完全相同 | 完全相同 |
 
 灯光部分不依赖操作系统，HidSharp 会自动选后端（Windows `hid.dll`、Linux `hidraw`、macOS `IOKit`）。
@@ -59,10 +59,10 @@ dotnet publish -c Release -r osx-arm64 --self-contained -p:PublishSingleFile=tru
   ```
 
   ```bash
-  sudo udevadm control --reload && sudo udevadm trigger   # 之后重插键盘
+  sudo udevadm control --reload && sudo udevadm trigger   # 之后重插接收器
   ```
 
-  按键走 `hidraw` 读输入报告，点灯同理。
+  按键走 `hidraw` 读输入报告，不需要 root 之外的额外权限；点灯等同。
 - **macOS**：HidSharp 的 macOS 后端能力有限。若 `probe` 显示灯光通道不可用，用 `sudo ./T98KeyLightCross probe` 再试；仍不行就改用 `hidapi` 方案（协议层代码可直接复用，只换 `T98Hid` 的读写实现）。
 
 ## 已知行为
