@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import queue
 import sys
 import time
@@ -24,6 +25,8 @@ from .waterfall import WaterfallWindow
 from .testkeys import KeyTestWindow
 
 TICK_MS = 33
+VIBRATO_HZ = 5.5          # 揉音（颤音）频率：每秒摆 5.5 次，听着像人手的揉弦
+VIBRATO_SEMITONE = 0.35   # 揉音幅度：上下各 0.35 个半音，半音里的 35 音分，不会跑调
 PALETTE = [(255, 60, 60), (255, 170, 0), (255, 240, 0), (60, 230, 90),
            (0, 200, 255), (80, 110, 255), (200, 80, 255), (255, 255, 255)]
 
@@ -53,6 +56,11 @@ class App(tk.Tk):
         self.song: smf.Song | None = None
         self.follow_wait = tk.BooleanVar(value=True)
         self.key_midi = tk.BooleanVar(value=True)      # 按键是否转成 MIDI（关掉就只听不发）
+        self.key_sustain = tk.BooleanVar(value=False)  # 延音：松手也不断音，等同踩住踏板（CC64）
+        self.key_vibrato = tk.BooleanVar(value=False)  # 揉音：按着音的时候自动加颤音（弯音来回摆）
+        self.sustained: set[int] = set()               # 被延音留住、还没收回的音高
+        self._bend_phase = 0.0                         # 揉音正弦相位
+        self._bend_sent = 0                            # 上一次发给合成器的弯音值（避免重复发）
         self.flashes: dict[int, tuple[tuple[int, int, int], float]] = {}
         self._lit: dict[int, tuple[int, int, int]] = {}
         self._last_status = ""
@@ -195,7 +203,18 @@ class App(tk.Tk):
         self.lbl_midi = ttk.Label(bar3, text="未启用", foreground="#888", anchor="w")
         self.lbl_midi.pack(side="left", padx=6, fill="x", expand=True)
 
-        # 第四条：跟弹 / 瀑布流
+        # 效果行：弹的时候随手开关，不影响键灯和跟弹
+        bar_eff = ttk.Frame(self, padding=(8, 2, 8, 2))
+        bar_eff.pack(fill="x")
+        ttk.Label(bar_eff, text="效果").pack(side="left")
+        ttk.Checkbutton(bar_eff, text="延音（松手不断音）", variable=self.key_sustain,
+                        command=self.on_sustain_toggle).pack(side="left", padx=(6, 14))
+        ttk.Checkbutton(bar_eff, text="揉音（按着自动颤音）", variable=self.key_vibrato,
+                        command=self.on_vibrato_toggle).pack(side="left")
+        self.lbl_eff = ttk.Label(bar_eff, text="", foreground="#888", anchor="w")
+        self.lbl_eff.pack(side="left", padx=10, fill="x", expand=True)
+
+        # 第五条：跟弹 / 瀑布流
         bar4 = ttk.Frame(self, padding=(8, 2, 8, 2))
         bar4.pack(fill="x")
         ttk.Button(bar4, text="选 MIDI 曲目", command=self.pick_song).pack(side="left", padx=(0, 4))
@@ -228,7 +247,7 @@ class App(tk.Tk):
         # 自适应窗口：按本机实测的“所需宽度/高度”撑开，任何平台都不会把右侧控件裁掉。
         # （macOS 同一套控件比 Windows 宽约 20%～25%，写死 900x412 在 Mac 上会被切）
         self.update_idletasks()
-        rows = (bar1, bar2, bar3, bar4, status)
+        rows = (bar1, bar2, bar3, bar_eff, bar4, status)
         need_w = max(w.winfo_reqwidth() for w in rows) + 16
         board_w, board_h = layout_size(self.board.caps)
         need_h = sum(w.winfo_reqheight() for w in rows) + board_h + 26
@@ -395,8 +414,64 @@ class App(tk.Tk):
     def on_key_release(self, idx: int) -> None:
         self.pressed.discard(idx)
         note = self.held.pop(idx, 0)
-        if note and self.midi_out.is_open:
+        if not note or not self.midi_out.is_open:
+            return
+        if self.key_sustain.get():
+            self.sustained.add(note)               # 延音开着：先不绝音，等关延音时再收
+        else:
             self.midi_out.note_off(note)
+
+    # ================= 效果：延音 / 揉音 =================
+    def on_sustain_toggle(self) -> None:
+        """延音开关：踩下等同 MIDI CC64=127，松开则 CC64=0 并把留住的音收掉。
+
+        两手一起做：既发 CC64 让 DAW / 软音源那边也当成踏板事件录进去，
+        又在本地把 note_off 延后，这样对不认 CC64 的音源（有些 GS 波表）也有效。
+        """
+        on = bool(self.key_sustain.get())
+        if self.midi_out.is_open:
+            self.midi_out.control_change(64, 127 if on else 0)
+        if not on:
+            still_down = set(self.held.values())
+            for note in sorted(self.sustained):
+                if note not in still_down and self.midi_out.is_open:
+                    self.midi_out.note_off(note)
+            self.sustained.clear()
+        self._update_eff_label()
+
+    def on_vibrato_toggle(self) -> None:
+        """揉音开关：关掉时把弯音回正，不然音会一直偏高偏低。"""
+        if not self.key_vibrato.get():
+            self._bend_phase = 0.0
+            if self.midi_out.is_open and self._bend_sent:
+                self.midi_out.pitch_bend(0)
+            self._bend_sent = 0
+        self._update_eff_label()
+
+    def _update_eff_label(self) -> None:
+        parts = []
+        if self.key_sustain.get():
+            parts.append("延音开：松手不断音，关掉时一起收")
+        if self.key_vibrato.get():
+            parts.append(f"揉音开：{VIBRATO_HZ:g}Hz ±{VIBRATO_SEMITONE:g} 半音")
+        self.lbl_eff.config(text=" · ".join(parts))
+
+    def _effects_tick(self, now: float) -> None:
+        """每帧推揉音：有音在响就让弯音轮按正弦摆，听起来就是颤音。"""
+        if not (self.midi_out.is_open and self.key_vibrato.get()):
+            return
+        if not (self.pressed or self.sustained):     # 没音在响就回正，别把音永久拉偏
+            if self._bend_sent:
+                self.midi_out.pitch_bend(0)
+                self._bend_sent = 0
+                self._bend_phase = 0.0
+            return
+        self._bend_phase = (self._bend_phase + VIBRATO_HZ * (TICK_MS / 1000.0)) % 1.0
+        semis = math.sin(2 * math.pi * self._bend_phase) * VIBRATO_SEMITONE
+        val = int(8192 * semis / 2.0)                # 默认弯音范围是 ±2 个半音
+        if val != self._bend_sent:
+            self.midi_out.pitch_bend(val)
+            self._bend_sent = val
 
     # ================= MIDI =================
     def refresh_midi(self, select_default: bool = False) -> None:
@@ -418,6 +493,9 @@ class App(tk.Tk):
 
     def on_midi_select(self) -> None:
         text = self.cmb_midi.get()
+        self._bend_sent = 0                     # 换音源：弯音从头算，别带着上个端口的值
+        self._bend_phase = 0.0
+        self.sustained.clear()
         if not text or text == "不使用":
             self.midi_out.close()
             self.lbl_midi.config(text="未启用", foreground="#888")
@@ -528,6 +606,7 @@ class App(tk.Tk):
             active[k] = rgb
         self._apply_active(active)
         self.device.flush_dirty()
+        self._effects_tick(now)
         self._loop_job = self.after(TICK_MS, self._loop)
 
     def _apply_active(self, active: dict[int, tuple[int, int, int]]) -> None:
@@ -569,6 +648,9 @@ class App(tk.Tk):
             self.listener.stop()
             # 不再 clear_all()：关软件不等于把灯关掉，键盘保持你调好的样子
             self.device.close()
+            if self._bend_sent:                 # 退出前把弯音回正、踏板抬起
+                self.midi_out.pitch_bend(0)
+                self.midi_out.control_change(64, 0)
             self.midi_out.all_notes_off()
             self.midi_out.close()
         except Exception:

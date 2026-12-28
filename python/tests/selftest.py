@@ -160,9 +160,42 @@ def test_follow_hands() -> None:
     assert col[right[0]] == (230, 60, 60), "右手该亮红"
 
 
+def test_midi_effects() -> None:
+    """延音 CC64 与揉音弯音的报文编码：14 位弯音必须低 7 位在前、高位在后。"""
+    import keylight.midi_ports as mp
+
+    class Fake:
+        def __init__(self) -> None:
+            self.sent: list[tuple[int, int, int]] = []
+
+        def send(self, status: int, d1: int = 0, d2: int = 0) -> None:
+            self.sent.append((status, d1, d2))
+
+        def close(self) -> None:
+            pass
+
+    fake = Fake()
+    old = mp.backend
+    mp.backend = lambda: fake          # 临时换掉后端，只看发出去的字节
+    try:
+        out = mp.MidiOutput()
+        out.control_change(64, 127)     # 延音踩下
+        out.pitch_bend(0)               # 回正
+        out.pitch_bend(8191)            # 最大
+        out.pitch_bend(-8192)           # 最小
+        out.pitch_bend(4096)            # 四分之一
+    finally:
+        mp.backend = old
+    assert fake.sent[0] == (0xB0, 64, 127), f"CC64 报文不对：{fake.sent[0]}"
+    assert fake.sent[1] == (0xE0, 0, 64), f"弯音中心应为 0x4000：{fake.sent[1]}"
+    assert fake.sent[2] == (0xE0, 127, 127), f"弯音最大应为 0x3FFF：{fake.sent[2]}"
+    assert fake.sent[3] == (0xE0, 0, 0), f"弯音最小应为 0：{fake.sent[3]}"
+    assert fake.sent[4] == (0xE0, 0, 96), f"弯音 +4096 应为 0x3000：{fake.sent[4]}"
+
+
 def main() -> int:
     tests = [test_protocol, test_colortable, test_layout, test_notes,
-             test_device, test_smf_and_engines, test_follow_hands]
+             test_device, test_smf_and_engines, test_follow_hands, test_midi_effects]
     for t in tests:
         t()
         print(f"✓ {t.__name__}")

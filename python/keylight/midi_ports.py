@@ -375,3 +375,17 @@ class MidiOutput:
 
     def all_notes_off(self, channel: int = 0) -> None:
         self._be.send(0xB0 | (channel & 0x0F), 123, 0)
+
+    def control_change(self, cc: int, value: int, channel: int = 0) -> None:
+        """控制器（延音踏板 = CC64，127 踩下 / 0 松开）。"""
+        self._be.send(0xB0 | (channel & 0x0F),
+                      max(0, min(127, int(cc))), max(0, min(127, int(value))))
+
+    def pitch_bend(self, value: int, channel: int = 0) -> None:
+        """弯音：value 取 -8192..8191，0 = 不弯。
+
+        MIDI 规定先发低 7 位、再发高 7 位，两个字节都要加上 0x2000 的偏移，
+        所以不能直接 (value & 0x7F) 就发——这里按 14 位有符号的做法算。
+        """
+        v = max(-8192, min(8191, int(value))) + 8192
+        self._be.send(0xE0 | (channel & 0x0F), v & 0x7F, (v >> 7) & 0x7F)
