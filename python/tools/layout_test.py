@@ -25,6 +25,7 @@ from keylight.colortable import ColorTable            # noqa: E402
 from keylight import smf                              # noqa: E402
 from keylight.ui.app import App                       # noqa: E402
 from keylight.ui.board import KEY_FONT                # noqa: E402
+from keylight.ui.testkeys import KeyTestWindow        # noqa: E402
 from keylight.ui.waterfall import WaterfallWindow     # noqa: E402
 
 MIN_CAP_PX = 8          # 键帽可点击区的最小边长（pt）
@@ -133,6 +134,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--matrix", action="store_true", help="跑多档 tk scaling")
     ap.add_argument("--waterfall", action="store_true", help="连瀑布流窗口一起测")
+    ap.add_argument("--testwin", action="store_true", help="连按键测试窗口一起测")
     args = ap.parse_args()
 
     results: list[tuple[str, bool, str]] = []
@@ -151,6 +153,13 @@ def main() -> int:
         wf.update()
         results += check_window("瀑布流", wf, extra_canvas=wf.canvas)
         wf.destroy()
+
+    if args.testwin:
+        tw = KeyTestWindow(app)
+        tw.update_idletasks()
+        tw.update()
+        results += check_window("按键测试", tw)
+        tw.destroy()
 
     if args.matrix:
         base = app.geometry()

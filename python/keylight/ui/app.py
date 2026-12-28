@@ -18,6 +18,7 @@ from .. import smf
 from .board import Board, BG
 from ..layout import layout_size
 from .waterfall import WaterfallWindow
+from .testkeys import KeyTestWindow
 
 TICK_MS = 33
 PALETTE = [(255, 60, 60), (255, 170, 0), (255, 240, 0), (60, 230, 90),
@@ -116,6 +117,7 @@ class App(tk.Tk):
         self.btn_follow.pack(side="left")
         ttk.Checkbutton(bar4, text="等待型", variable=self.follow_wait).pack(side="left", padx=4)
         ttk.Button(bar4, text="瀑布流", width=7, command=self.open_waterfall).pack(side="left", padx=4)
+        ttk.Button(bar4, text="测试按键", width=8, command=self.open_test).pack(side="left", padx=4)
         self.lbl_song = ttk.Label(bar4, text="未选曲目", foreground="#888", anchor="w")
         self.lbl_song.pack(side="left", padx=6, fill="x", expand=True)
 
@@ -362,6 +364,15 @@ class App(tk.Tk):
 
     # ================= 瀑布流 =================
     waterfall = None
+
+    def open_test(self) -> None:
+        """打开按键测试窗口（逐颗点亮核对，不影响用户配色）。"""
+        win = getattr(self, "_test_win", None)
+        if win is not None and win.winfo_exists():
+            win.lift()
+            win.focus_force()
+            return
+        self._test_win = KeyTestWindow(self)
 
     def open_waterfall(self) -> None:
         if self.song is None:
