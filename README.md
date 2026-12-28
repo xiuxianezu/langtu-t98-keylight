@@ -79,8 +79,10 @@ python -m keylight                # 图形界面
 python -m keylight probe          # 查设备
 python -m keylight set K FF0000   # 点一个键
 python tests/selftest.py          # 纯逻辑自测
-python tools/layout_test.py       # 界面布局自检（工具栏不裁切 / 键帽不重叠）
+python tools/layout_test.py --testwin   # 界面布局自检（含测试按键窗口：工具栏不裁切 / 键帽不重叠）
 ```
+
+界面里的「测试按键」是逐颗核对灯光的窗口（逐键扫描 / 全白 3 秒 / 彩虹全亮 / 停止即恢复原配色），C# 版没有这个功能。
 
 macOS 需要给终端「输入监控 / 辅助功能」权限，MIDI 发声要用 FluidSynth 或 IAC 总线——细节见 [`python/README.md`](python/README.md)。
 
