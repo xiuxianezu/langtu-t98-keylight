@@ -201,6 +201,7 @@ class SubprocessKeyListener:
         try:
             self._proc = subprocess.Popen(
                 [sys.executable, "-m", "keylight.keyworker"],
+                stdin=subprocess.PIPE,          # 留着这个管道：父进程一死它就 EOF，worker 据此自杀
                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                 env=env, text=True, encoding="utf-8", errors="replace", **kwargs,
             )

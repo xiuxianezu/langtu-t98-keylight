@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 import time
 
 from .keys import KeyListener
@@ -32,10 +33,24 @@ def main() -> int:
         print(json.dumps(["error", "按键监听启动失败（pynput 未安装或无权限）"], ensure_ascii=False), flush=True)
         return 1
     print(json.dumps(["ready"]), flush=True)
+
+    # 父进程死掉时退出：Windows 上 os.getppid() 不会变成 1（会变成 0 或失效），
+    # 所以额外靠 stdin 的 EOF 兜底——父进程一死，管道就关，这里读到空串即退出。
+    def watch_stdin() -> None:
+        try:
+            while True:
+                if sys.stdin.readline() == "":     # EOF：父进程没了
+                    break
+        except Exception:
+            pass
+        os._exit(0)                                # 直接退出，不做清理（pynput 的监听随进程一起没）
+
+    threading.Thread(target=watch_stdin, daemon=True).start()
+
     try:
         while True:
             time.sleep(0.5)
-            if os.getppid() == 1:          # 主程序被强杀时不留孤儿进程
+            if os.getppid() in (0, 1):     # 主程序被强杀时不留孤儿进程（POSIX=1 / Windows=0）
                 break
     except KeyboardInterrupt:
         pass
