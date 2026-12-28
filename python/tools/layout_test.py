@@ -140,8 +140,10 @@ def check_cap_paint(app) -> list[tuple[str, bool, str]]:
     """
     from keylight.ui.board import CAP_OFF
     table = app.user_table
+    snap = bytes(table.data)                          # 先存档，自检不能把用户配色改成白色
     table.fill((255, 255, 255))                       # 全白，凡是 refresh 不到的都会留暗色
     app.board.refresh()
+    app.update_idletasks()
     dark = []
     for i, cap in enumerate(app.board.caps):
         if cap.index == 0:
@@ -149,6 +151,8 @@ def check_cap_paint(app) -> list[tuple[str, bool, str]]:
         rid = app.board._items[i]
         if app.board.canvas.itemcget(rid, "fill").upper() == CAP_OFF.upper():
             dark.append(cap.label or cap.name)
+    table.data[:] = snap                              # 还原用户配色并重画
+    app.board.refresh()
     ok = not dark
     detail = "全部键帽可单独上色" if ok else f"仍是暗的（{len(dark)} 颗）：{', '.join(dark[:12])}"
     return [("键帽板 · 每颗键都能单独上色（数字行不与小键盘串位）", ok, detail)]
