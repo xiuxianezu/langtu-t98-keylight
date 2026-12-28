@@ -143,6 +143,25 @@ def can_listen() -> "tuple[bool, str]":
                    "勾选运行本程序的终端（或 Python），再回到本程序即可")
 
 
+def request_listen_access() -> bool:
+    """向系统正式申请一次「输入监控」。
+
+    为什么必须申请：只做预检的话，系统设置 → 输入监控 的列表里根本找不到本程序，
+    用户点「授权输入监控」过去也无可勾项（实测 macOS 26）。CGRequestListenEventAccess()
+    会弹一次系统授权框并把本程序登记进列表；用户勾上后，程序每 2 秒自动复检、不必重启。
+    返回 False 表示还没授权（用户点了拒绝，或对话框被关掉）。
+    """
+    if sys.platform != "darwin":
+        return True
+    try:
+        import ctypes
+        cg = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+        cg.CGRequestListenEventAccess.restype = ctypes.c_bool
+        return bool(cg.CGRequestListenEventAccess())
+    except Exception:
+        return False
+
+
 def open_permission_settings() -> None:
     """打开 macOS「输入监控」设置页（非 macOS 什么也不做）。"""
     if sys.platform != "darwin":

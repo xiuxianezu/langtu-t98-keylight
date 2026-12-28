@@ -12,7 +12,8 @@ from tkinter import colorchooser, filedialog, messagebox, ttk
 from ..colortable import ColorTable
 from ..device import T98Device
 from ..follow import FollowEngine
-from ..keys import SubprocessKeyListener, can_listen, open_permission_settings, platform_hint
+from ..keys import (SubprocessKeyListener, can_listen, open_permission_settings,
+                    platform_hint, request_listen_access)
 from ..midi_ports import MidiOutput, list_outputs, pick_default_output
 from ..notes import index_of_name, note_name, note_of_index, note_from_name
 from .. import smf
@@ -209,7 +210,7 @@ class App(tk.Tk):
         self.btn_perm = None
         if sys.platform == "darwin":
             self.btn_perm = ttk.Button(bar4, text="授权输入监控", width=12,
-                                       command=open_permission_settings)
+                                       command=self._ask_permission)
 
         self.board = Board(self, self.user_table, self.on_cap_click)
         self.board.pack(fill="both", expand=True)
@@ -328,9 +329,17 @@ class App(tk.Tk):
         self.flashes[idx] = (rgb, time.monotonic() + seconds)
 
     # ================= 按键监听 =================
+    def _ask_permission(self) -> None:
+        """按钮动作：先向系统申请（本程序才会出现在「输入监控」列表里），再打开设置页。"""
+        request_listen_access()
+        open_permission_settings()
+
     def _try_listener(self) -> None:
         allowed, why = can_listen()
         if not allowed:
+            if not getattr(self, "_asked_perm", False):
+                self._asked_perm = True
+                request_listen_access()      # 启动时弹一次系统授权框，把本程序登记进列表
             # 没授权就别启动监听：macOS 会让建事件监听的进程直接崩掉
             self.lbl_status.config(text=why)
             if self.btn_perm is not None and not self.btn_perm.winfo_ismapped():
