@@ -32,6 +32,25 @@ _CHAR_MAP = {
     "^": "6^", "&": "7&", "*": "8*", "(": "9(", ")": "0)",
 }
 
+# 数字小键盘：pynput 的 Key 枚举里根本没有 numpad 键（macOS 版连 num_lock 都没有），
+# 而且 NumLock 打开时系统把它当普通字符 '7' 送上来 —— 只按字符认就会跑到顶排数字上。
+# 所以小键盘一律先按「虚拟键码」认：认到就用小键盘那颗键的名字。
+# 两台系统的键码完全不同（macOS 的 0x41 是小键盘小数点，Windows 的 0x41 却是字母 A），必须分开。
+_NUMPAD_VK_DARWIN = {
+    0x52: "0", 0x53: "1", 0x54: "2", 0x55: "3", 0x56: "4",
+    0x57: "5", 0x58: "6", 0x59: "7", 0x5B: "8", 0x5C: "9",
+    0x41: ".", 0x43: "*", 0x45: "+", 0x4B: "/", 0x4E: "-",
+    0x47: "num", 0x4C: "enter",
+}
+_NUMPAD_VK_WIN32 = {
+    0x60: "0", 0x61: "1", 0x62: "2", 0x63: "3", 0x64: "4",
+    0x65: "5", 0x66: "6", 0x67: "7", 0x68: "8", 0x69: "9",
+    0x6A: "*", 0x6B: "+", 0x6C: ".", 0x6D: "-", 0x6E: ".", 0x6F: "/",
+    0x90: "num",
+}
+_NUMPAD_VK = (_NUMPAD_VK_DARWIN if sys.platform == "darwin"
+              else _NUMPAD_VK_WIN32 if sys.platform == "win32" else {})
+
 _SPECIAL_MAP = {
     "space": "Space", "enter": "Enter", "backspace": "Backspace", "tab": "Tab",
     "esc": "Esc", "shift": "Shift", "shift_r": "RShift",      # 左右 Shift 是两颗键，不能折叠
@@ -56,6 +75,12 @@ def canonical(key) -> str:
         if nm.startswith("f") and nm[1:].isdigit() and 1 <= int(nm[1:]) <= 12:
             return nm.upper()
         return ""
+    # 小键盘先按虚拟键码认（优先级高于字符：NumLock 开着时它也会带一个数字字符）
+    vk = getattr(key, "vk", None)
+    if vk is not None:
+        np = _NUMPAD_VK.get(vk)
+        if np is not None:
+            return np
     ch = getattr(key, "char", None)
     if not ch:
         return ""
