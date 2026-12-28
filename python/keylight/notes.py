@@ -41,23 +41,24 @@ KEY_NAMES: list[str] = [
     "S", "D", "F", "G", "H", "J",
     "K", "L", ";:", "'\"", "Enter", "4",
     "5", "6", "enter", "3", "2", "1",
-    "↑", "Shift", "/?", ".>", ",<", "M",
+    "↑", "RShift", "/?", ".>", ",<", "M",
     "N", "B", "V", "C", "X", "Z",
-    "Shift", "Ctrl", "Win", "Alt", "Space", "Alt",
-    "", "Fn", "Ctrl", "←", "↓", "→",
+    "Shift", "Ctrl", "Win", "Alt", "Space", "Alt2",
+    "", "Fn", "Ctrl2", "←", "↓", "→",
     "0", ".",
 ]
 
 KEY_TO_NOTE: dict[int, int] = {idx: note for note, idx in enumerate(NOTE_TO_KEY) if idx}
 
-_ALIASES = {"LShift": "Shift", "RShift": "Shift", "Alt2": "Alt", "Ctrl2": "Ctrl"}
+# 左右修饰键在键盘上是两颗不同的键（key_index 不同），名字必须分开：
+# 之前把 RShift/Alt2/Ctrl2 都折叠成左边的名字，按右 Shift 会点亮左边那颗（用户实测报的 bug）。
+_ALIASES = {"LShift": "Shift"}          # 只有"左"的别名是等价写法，右的一律独立
 
 NAME_TO_INDEX: dict[str, int] = {}
 for _i, _n in enumerate(KEY_NAMES):
     if _n and _n not in NAME_TO_INDEX:
         NAME_TO_INDEX[_n] = _i
-# 左右同名键统一取左边那颗（跟官方驱动一致：手柄/键盘映射都认主键）
-NAME_TO_INDEX["Shift"] = 90
+NAME_TO_INDEX["Shift"] = 90             # 主键名显式指向左 Shift（KEY_NAMES 里 79 已改为 RShift）
 
 
 def index_of_name(name: str) -> int:

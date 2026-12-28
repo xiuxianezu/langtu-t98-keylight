@@ -34,9 +34,9 @@ _CHAR_MAP = {
 
 _SPECIAL_MAP = {
     "space": "Space", "enter": "Enter", "backspace": "Backspace", "tab": "Tab",
-    "esc": "Esc", "shift": "Shift", "shift_r": "Shift",
-    "ctrl": "Ctrl", "ctrl_r": "Ctrl", "alt": "Alt", "alt_r": "Alt",
-    "alt_gr": "Alt", "cmd": "Win", "cmd_r": "Win",
+    "esc": "Esc", "shift": "Shift", "shift_r": "RShift",      # 左右 Shift 是两颗键，不能折叠
+    "ctrl": "Ctrl", "ctrl_r": "Ctrl2", "alt": "Alt", "alt_r": "Alt2",
+    "alt_gr": "Alt2", "cmd": "Win", "cmd_r": "Win",
     "caps_lock": "CapsLock", "delete": "Del", "insert": "Insert",
     "page_up": "PgUp", "page_down": "PgDn", "end": "End",
     "up": "↑", "down": "↓", "left": "←", "right": "→",
