@@ -16,10 +16,11 @@ from ..follow import FollowEngine
 from ..keys import (SubprocessKeyListener, can_listen, open_permission_settings,
                     platform_hint, request_listen_access)
 from ..midi_ports import MidiOutput, list_outputs, pick_default_output
-from ..notes import index_of_name, note_name, note_of_index, note_from_name
+from ..notes import index_of_name, key_of_note, note_name, note_of_index, note_from_name
 from .. import smf
 from .. import store
 from .board import Board, BG
+from .piano import Piano
 from ..layout import layout_size
 from .waterfall import WaterfallWindow
 from .testkeys import KeyTestWindow
@@ -37,7 +38,7 @@ class App(tk.Tk):
         self.title("狼途 T98 键灯 · Python 跨平台版")
         self.configure(bg=BG)
         self.geometry("900x412")
-        self.minsize(640, 400)          # 板子会等比缩放；再小顶栏会被切，所以兜个底
+        self.minsize(640, 520)          # 板子会等比缩放；再小顶栏和 88 键条会被切，所以兜个底
 
         self.device = T98Device()
         self.user_table = ColorTable()          # 用户自己点的颜色（不被跟弹覆盖）
@@ -58,6 +59,7 @@ class App(tk.Tk):
         self.key_midi = tk.BooleanVar(value=True)      # 按键是否转成 MIDI（关掉就只听不发）
         self.key_sustain = tk.BooleanVar(value=False)  # 延音：松手也不断音，等同踩住踏板（CC64）
         self.key_vibrato = tk.BooleanVar(value=False)  # 揉音：按着音的时候自动加颤音（弯音来回摆）
+        self.show_piano = tk.BooleanVar(value=True)    # 界面下方的虚拟 88 键钢琴
         self.sustained: set[int] = set()               # 被延音留住、还没收回的音高
         self._bend_phase = 0.0                         # 揉音正弦相位
         self._bend_sent = 0                            # 上一次发给合成器的弯音值（避免重复发）
@@ -213,6 +215,8 @@ class App(tk.Tk):
                         command=self.on_vibrato_toggle).pack(side="left")
         self.lbl_eff = ttk.Label(bar_eff, text="", foreground="#888", anchor="w")
         self.lbl_eff.pack(side="left", padx=10, fill="x", expand=True)
+        ttk.Checkbutton(bar_eff, text="虚拟钢琴", variable=self.show_piano,
+                        command=self.on_piano_toggle).pack(side="right")
 
         # 第五条：跟弹 / 瀑布流
         bar4 = ttk.Frame(self, padding=(8, 2, 8, 2))
@@ -235,8 +239,15 @@ class App(tk.Tk):
         self.board = Board(self, self.user_table, self.on_cap_click)
         self.board.pack(fill="both", expand=True)
 
+        # 虚拟 88 键钢琴：放在键帽板下面、状态栏上面，看弹奏效果用
+        self.piano_box = ttk.Frame(self)
+        self.piano = Piano(self.piano_box, on_click=self.on_piano_click)
+        self.piano.pack(fill="both", expand=True, padx=8, pady=(2, 2))
+
         status = ttk.Frame(self, padding=(8, 2, 8, 6))
         status.pack(fill="x")
+        self.status_bar = status
+        self.piano_box.pack(fill="x", before=status)
         self.lbl_status = ttk.Label(status, text="左键点键帽上色，右键熄灭", foreground="#999")
         self.lbl_status.pack(side="left")
         # 配色图例常驻：跟弹时不用猜颜色含义
@@ -250,11 +261,11 @@ class App(tk.Tk):
         rows = (bar1, bar2, bar3, bar_eff, bar4, status)
         need_w = max(w.winfo_reqwidth() for w in rows) + 16
         board_w, board_h = layout_size(self.board.caps)
-        need_h = sum(w.winfo_reqheight() for w in rows) + board_h + 26
+        need_h = sum(w.winfo_reqheight() for w in rows) + board_h + 26 + 116   # 116 = 88 键条
         win_w = int(min(max(880, need_w), self.winfo_screenwidth() - 40))
-        win_h = int(min(max(400, need_h), self.winfo_screenheight() - 100))
+        win_h = int(min(max(520, need_h), self.winfo_screenheight() - 100))
         self.geometry(f"{win_w}x{win_h}")
-        self.minsize(min(640, win_w), min(400, win_h))
+        self.minsize(min(640, win_w), min(520, win_h))
 
         self.refresh_midi(select_default=True)
 
@@ -420,6 +431,24 @@ class App(tk.Tk):
             self.sustained.add(note)               # 延音开着：先不绝音，等关延音时再收
         else:
             self.midi_out.note_off(note)
+
+    # ================= 虚拟 88 键钢琴 =================
+    def on_piano_toggle(self) -> None:
+        """显示/隐藏钢琴条；重新 pack 时用 before=状态栏，位置固定在键帽板下面。"""
+        if self.show_piano.get():
+            self.piano_box.pack(fill="x", before=self.status_bar)
+        else:
+            self.piano_box.pack_forget()
+
+    def on_piano_click(self, pitch: int) -> None:
+        """点钢琴键试听：能对上实物键位的就当成按了那颗键（键灯也亮），对不上就直接发声。"""
+        idx = key_of_note(pitch)
+        if idx:
+            self.on_key_press(idx)
+            self.after(320, lambda: self.on_key_release(idx))
+        elif self.midi_out.is_open:
+            self.midi_out.note_on(pitch, 100)
+            self.after(320, lambda: self.midi_out.note_off(pitch))
 
     # ================= 效果：延音 / 揉音 =================
     def on_sustain_toggle(self) -> None:
@@ -620,6 +649,14 @@ class App(tk.Tk):
         self._lit = dict(active)
         if changed:
             self.board.refresh(active)
+        # 88 键条跟键帽板用同一套颜色：白色高亮在白键上会自动变淡蓝（见 piano.py）
+        if self.show_piano.get():
+            pm: dict[int, tuple[int, int, int]] = {}
+            for idx, rgb in active.items():
+                pitch = note_of_index(idx)
+                if pitch:
+                    pm[pitch] = rgb
+            self.piano.refresh(pm)
 
     def update_status(self) -> None:
         dev = self.device.port_name if self.device.is_open else "未连接"

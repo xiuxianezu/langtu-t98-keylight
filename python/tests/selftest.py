@@ -193,9 +193,30 @@ def test_midi_effects() -> None:
     assert fake.sent[4] == (0xE0, 0, 96), f"弯音 +4096 应为 0x3000：{fake.sent[4]}"
 
 
+def test_piano_geometry() -> None:
+    """虚拟 88 键的几何：A0–C8 共 88 个键、52 白 36 黑，黑键压在前一个白键的右缝上。"""
+    from keylight.ui.piano import HIGH_NOTE, LOW_NOTE, counts, layout_keys
+
+    w, b = counts()
+    assert (w, b) == (52, 36), f"88 键应是 52 白 + 36 黑，实际 {w} 白 {b} 黑"
+    rects = layout_keys(1000.0, 200.0)
+    assert len(rects) == 88, f"总键数应为 88，实际 {len(rects)}"
+    assert rects[0].pitch == LOW_NOTE and rects[-1].pitch == HIGH_NOTE, "音域应是 A0–C8"
+    whites = [r for r in rects if not r.black]
+    xs = [r.x for r in whites]
+    assert all(a < b2 for a, b2 in zip(xs, xs[1:])), "白键必须从左到右依次排开、不能重叠"
+    assert abs(whites[-1].right - 1000.0) < 0.01, "白键应正好铺满整条宽度"
+    for r in rects:
+        if r.black:
+            assert r.h < whites[0].h, f"黑键 {r.pitch} 应比白键短"
+            prev = next(x for x in whites if x.pitch == r.pitch - 1)
+            assert prev.x < r.x < prev.right, f"黑键 {r.pitch} 应压在前一个白键的右缝上"
+
+
 def main() -> int:
     tests = [test_protocol, test_colortable, test_layout, test_notes,
-             test_device, test_smf_and_engines, test_follow_hands, test_midi_effects]
+             test_device, test_smf_and_engines, test_follow_hands, test_midi_effects,
+             test_piano_geometry]
     for t in tests:
         t()
         print(f"✓ {t.__name__}")
