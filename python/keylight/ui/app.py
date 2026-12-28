@@ -44,6 +44,7 @@ class App(tk.Tk):
 
         self.midi_out = MidiOutput()
         self.held: dict[int, int] = {}          # key_index -> note（松键要配对）
+        self.pressed: set[int] = set()          # 物理按住没松的键：界面上要亮起来，松手还原
         self.events: queue.Queue[tuple[str, str]] = queue.Queue()
         # 按键监听放子进程：同进程里 Tk 主循环 + pynput 在 macOS 上会被 SIGTRAP 杀掉
         self.listener = SubprocessKeyListener(self._queue_press, self._queue_release)
@@ -374,6 +375,8 @@ class App(tk.Tk):
                 self.on_key_release(idx)
 
     def on_key_press(self, idx: int) -> None:
+        # 按下就亮：不点亮的话「按了没反应」——界面和键盘上都看不出你按了哪个键
+        self.pressed.add(idx)
         note = note_of_index(idx)
         if self.key_midi.get() and self.midi_out.is_open and note:
             self.midi_out.note_on(note, 100)
@@ -386,6 +389,7 @@ class App(tk.Tk):
             self.waterfall.on_key(note)
 
     def on_key_release(self, idx: int) -> None:
+        self.pressed.discard(idx)
         note = self.held.pop(idx, 0)
         if note and self.midi_out.is_open:
             self.midi_out.note_off(note)
@@ -511,6 +515,8 @@ class App(tk.Tk):
                     text=f"跟弹 {cur:.1f}/{total:.1f}s · 命中 {s.hits} · 错过 {s.misses} · 误按 {s.wrong}{tail}")
         for k in [k for k, (_, until) in self.flashes.items() if until <= now]:
             self.flashes.pop(k, None)
+        for idx in self.pressed:                   # 按住的键亮白；跟弹的命中/目标色优先
+            active.setdefault(idx, (255, 255, 255))
         for k, (rgb, until) in self.flashes.items():
             active[k] = rgb
         self._apply_active(active)
