@@ -22,7 +22,7 @@ BOARD_BG = "#232327"
 CAP_OFF = "#2B2B31"
 CAP_EDGE = "#3A3A42"
 
-MIN_FONT = 5          # 缩放再小，字也不小于这个磅值（再小就糊成一团）
+MIN_FONT = 4          # 缩放再小，字也不小于这个磅值（再小就糊成一团）
 TEXT_MARGIN = 3       # 字左右各留的空隙，避免贴着键帽边
 
 
@@ -70,13 +70,21 @@ class Board(tk.Frame):
         return f
 
     def _font_size_for(self, cap: KeyCap, s: float) -> int:
-        """字号：按缩放走，但字比键帽宽就往下缩，直到整串完整塞进键帽。"""
+        """字号：按缩放走；字比键帽宽就按「差多少」一次算到位（不是一磅一磅试）。
+
+        BACKSPACE 这种长标签在窗口缩小时最容易出界——macOS 的 Helvetica Neue 比
+        Segoe UI 宽约 10%，所以不能只靠 Windows 上的效果拍板，必须实测字宽。
+        """
         size = max(MIN_FONT, int(round(cap.font * 1.35 * s)))
-        limit = cap.w * s - TEXT_MARGIN
         if not cap.label:
             return size
-        while size > MIN_FONT and self._font(size).measure(cap.label) > limit:
-            size -= 1
+        limit = max(1.0, cap.w * s - TEXT_MARGIN)
+        for _ in range(6):
+            w = self._font(size).measure(cap.label)
+            if w <= limit or size <= MIN_FONT:
+                break
+            nxt = int(size * limit / w * 0.98)      # 按比例一次缩到位
+            size = max(MIN_FONT, min(size - 1, nxt))
         return size
 
     # ---------- 绘制 ----------

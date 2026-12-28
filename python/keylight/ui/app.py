@@ -521,7 +521,7 @@ class App(tk.Tk):
             active[k] = rgb
         self._apply_active(active)
         self.device.flush_dirty()
-        self.after(TICK_MS, self._loop)
+        self._loop_job = self.after(TICK_MS, self._loop)
 
     def _apply_active(self, active: dict[int, tuple[int, int, int]]) -> None:
         """把跟弹/闪烁的颜色盖到设备色表上，退出的键恢复成用户自己的颜色。"""
@@ -547,6 +547,13 @@ class App(tk.Tk):
 
     # ================= 退出 =================
     def on_close(self) -> None:
+        job = getattr(self, "_loop_job", None)
+        if job:                                 # 先撤掉待跑的主循环，否则 destroy 后它会报 invalid command name
+            try:
+                self.after_cancel(job)
+            except Exception:
+                pass
+            self._loop_job = None
         try:
             self._save_now()                    # 退出前把配色落盘
         except Exception:
