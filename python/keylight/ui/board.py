@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import sys
 import tkinter as tk
 
 from ..colortable import ColorTable
 from ..layout import KeyCap, layout_size, load_layout
 
 BG = "#151517"
+
+# 键帽上的字母用什么字体：Windows 的 Segoe UI、macOS 的 SF/Helvetica Neue、Linux 的常见无衬线
+KEY_FONT = {"win32": "Segoe UI", "darwin": "Helvetica Neue"}.get(sys.platform, "DejaVu Sans")
 BOARD_BG = "#232327"
 CAP_OFF = "#2B2B31"
 CAP_EDGE = "#3A3A42"
@@ -52,7 +56,7 @@ class Board(tk.Frame):
             )
             tid = self.canvas.create_text(
                 (x0 + x1) / 2, (y0 + y1) / 2, text=cap.label,
-                fill="#C9C9D2", font=("Segoe UI", max(7, int(cap.font * 1.35 * s)), "bold"),
+                fill="#C9C9D2", font=(KEY_FONT, max(7, int(cap.font * 1.35 * s)), "bold"),
             )
             self._items[cap.name] = rid
             self._texts[cap.name] = tid

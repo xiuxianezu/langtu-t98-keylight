@@ -91,14 +91,40 @@ keylight/
 | 瀑布流小游戏 | ✅（单独窗口） | ✅（单独窗口，判定/计分/评级一致） |
 | 运行平台 | 仅 Windows | Windows / macOS / Linux |
 
+## 布局自检（三平台通用）
+
+```bash
+python tools/layout_test.py                        # 实测当前平台的窗口/工具栏/键帽板
+python tools/layout_test.py --waterfall --matrix   # 连瀑布流一起测，并跑 4 档 tk scaling
+```
+
+检查项：工具栏不被裁切、纵向装得下、键帽板在窗口内、画布内容不被切、键帽可点击区够大、键帽互不重叠、键帽字体在本机存在。
+全部通过返回码 0，有失败项返回 1，可以直接接进 CI。
+
 ## macOS 注意事项
 
-1. **HID 权限**：macOS 把键盘当成受保护设备，第一次 `open` 可能失败。到「系统设置 → 隐私与安全性 → 输入监控」把终端（或打包后的 .app）勾上，重启程序。
-2. **没有 GS Wavetable**：macOS 系统不提供 MIDI 合成器。两种办法：
+1. **输入监控权限（最要紧）**：没授权时 pynput 一建事件监听，进程会被系统直接 `SIGTRAP` 杀掉（Python 抓不到异常）。本版做了两件事：
+   - 启动前用 `CGPreflightListenEventAccess()` 预检，没权限就不去启动，状态栏提示并显示「授权输入监控」按钮（点了直接跳到系统设置页）；
+   - 按键监听整个放到子进程（`keylight/keyworker.py`），子进程崩了主界面照常可用，等你在系统设置里勾上权限，程序每 2 秒自动重试，**不用重启**。
+2. **HID**：macOS 把键盘当受保护设备，hidapi 走的是 IOHIDManager，一般不需要额外授权；实测 2.4G 接收器（`8FFF`）可直接打开、逐键下发、全灭。
+3. **没有 GS Wavetable**：macOS 系统不提供 MIDI 合成器。两种办法：
    - `brew install fluid-synth` 然后 `fluidsynth -a coreaudio -m coremidi <soundfont.sf2>`，程序里选 FluidSynth 的端口；
    - 或者用「音频 MIDI 设置」打开 IAC 总线，把 MIDI 送进 Logic / GarageBand 之类的 DAW。
-3. **按键监听**：pynput 需要「辅助功能」权限；否则监听不到按键（界面状态栏会写「未监听」）。
-4. **tkinter**：Homebrew 的 Python 默认不带 tk，`brew install python-tk@3.12` 之类补上。
+   本版的 MIDI 输出走原生 CoreMIDI（ctypes），不需要装 mido/pygame 也能出声。
+4. **tkinter**：Homebrew 的 Python 默认不带 tk，`brew install python-tk@3.12` 之类补上；用 python.org 的安装包则自带。
+5. **界面外观**：aqua 主题会忽略 `tk.Button` 的 `bg`，所以色板色块用 `tk.Label` 画；键帽字体按平台选（macOS `Helvetica Neue` / Windows `Segoe UI` / Linux `DejaVu Sans`）。
+
+### macOS 实测记录（2026-12-28，Mac mini / macOS 26.7.1 / Tk 9.0 / 1920×1080）
+
+| 项目 | 结果 |
+|---|---|
+| 主窗布局 | 880×405pt，最宽一行需 697pt（余量 +183），五条工具行全部完整 |
+| 键帽板 | 画布 769×219pt，99 颗键帽互不重叠、无裁切 |
+| 瀑布流 | 980×640pt 正常，下落块与底部键带（K/L/;/"/Enter/Y）完整 |
+| 真机点灯 | 2.4G 接收器 `PID 8FFF`：`open=True`，9 键逐键下发 + 全灭成功 |
+| MIDI 输出 | CoreMIDI 列出「网络 RTP会话1」并成功打开 |
+| 按键监听 | 同进程 + Tk 主循环会崩 → 改子进程后 `is_listening=True` |
+| 修复项 | 工具栏由 3 行拆成 5 行 + 自适应窗口宽高、色板改 Label、键帽字体按平台、权限预检 + 自动重试 |
 
 ## 已知限制（跟固件有关，不是 bug）
 

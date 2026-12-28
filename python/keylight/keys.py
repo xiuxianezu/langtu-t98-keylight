@@ -7,6 +7,7 @@ macOS 需要在「系统设置 → 隐私与安全性 → 辅助功能 / 输入�
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 from typing import Callable
 
 try:
@@ -122,8 +123,123 @@ class KeyListener:
                 pass
 
 
+def can_listen() -> "tuple[bool, str]":
+    """macOS 上先问系统给没给「输入监控」权限。
+
+    实测：没权限时 pynput 一建 CGEventTap，进程会被系统 SIGTRAP 直接杀掉（连异常都抓不到），
+    所以必须先 CGPreflightListenEventAccess() 预检，没权限就别去启动监听。
+    """
+    if sys.platform != "darwin":
+        return True, ""
+    try:
+        import ctypes
+        cg = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+        cg.CGPreflightListenEventAccess.restype = ctypes.c_bool
+        if bool(cg.CGPreflightListenEventAccess()):
+            return True, ""
+    except Exception:
+        return True, ""          # 拿不到就按有权限处理，交给 pynput 自己报错
+    return False, ("macOS 没给「输入监控」权限：系统设置 → 隐私与安全性 → 输入监控，"
+                   "勾选运行本程序的终端（或 Python），再回到本程序即可")
+
+
+def open_permission_settings() -> None:
+    """打开 macOS「输入监控」设置页（非 macOS 什么也不做）。"""
+    if sys.platform != "darwin":
+        return
+    import subprocess
+    subprocess.Popen(["open", "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent"])
+
+
 def platform_hint() -> str:
     if sys.platform == "darwin":
         return "macOS 首次运行请在「系统设置 → 隐私与安全性 → 输入监控/辅助功能」里勾选终端或 Python"
     return ""
 
+
+
+class SubprocessKeyListener:
+    """把 pynput 放到子进程里跑（原因见 keylight/keyworker.py 顶部说明）。
+
+    父子之间只走 stdout 的 JSON 行；子进程崩了主程序只会显示"未监听"，不会连界面一起消失。
+    """
+
+    def __init__(self, on_press: Callable[[str], None], on_release: Callable[[str], None]) -> None:
+        self.on_press = on_press
+        self.on_release = on_release
+        self._proc = None
+        self._thread = None
+        self._ready = False
+        self._error = ""
+
+    @property
+    def available(self) -> bool:
+        return _kb is not None
+
+    @property
+    def error(self) -> str:
+        return self._error
+
+    @property
+    def is_listening(self) -> bool:
+        return self._ready and self._proc is not None and self._proc.poll() is None
+
+    def start(self) -> bool:
+        import os
+        import subprocess
+        import threading
+
+        if self._proc is not None and self._proc.poll() is None:
+            return True
+        root = str(Path(__file__).resolve().parents[1])        # python/ 目录，保证子进程能 import keylight
+        env = dict(os.environ)
+        env["PYTHONPATH"] = root + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+        env["PYTHONUNBUFFERED"] = "1"
+        kwargs = {}
+        if sys.platform == "win32":
+            kwargs["creationflags"] = 0x08000000              # CREATE_NO_WINDOW：不要弹黑框
+        try:
+            self._proc = subprocess.Popen(
+                [sys.executable, "-m", "keylight.keyworker"],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                env=env, text=True, encoding="utf-8", errors="replace", **kwargs,
+            )
+        except Exception as exc:                              # pragma: no cover
+            self._error = f"按键子进程启动失败：{exc}"
+            return False
+        self._thread = threading.Thread(target=self._pump, args=(self._proc,), daemon=True)
+        self._thread.start()
+        return True
+
+    def _pump(self, proc) -> None:
+        import json
+
+        if proc.stdout is None:
+            return
+        for line in proc.stdout:
+            line = line.strip()
+            if not line.startswith("["):
+                continue
+            try:
+                msg = json.loads(line)
+            except Exception:
+                continue
+            kind = msg[0] if msg else ""
+            if kind == "ready":
+                self._ready = True
+            elif kind == "press" and len(msg) > 1:
+                self.on_press(msg[1])
+            elif kind == "release" and len(msg) > 1:
+                self.on_release(msg[1])
+            elif kind == "error":
+                self._error = msg[1] if len(msg) > 1 else "按键监听失败"
+        self._ready = False
+
+    def stop(self) -> None:
+        self._ready = False
+        proc, self._proc = self._proc, None
+        if proc is not None and proc.poll() is None:
+            try:
+                proc.terminate()
+            except Exception:                                # pragma: no cover
+                pass

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import queue
+import sys
 import time
 import tkinter as tk
 from tkinter import colorchooser, filedialog, messagebox, ttk
@@ -10,11 +11,12 @@ from tkinter import colorchooser, filedialog, messagebox, ttk
 from ..colortable import ColorTable
 from ..device import T98Device
 from ..follow import FollowEngine
-from ..keys import KeyListener, platform_hint
+from ..keys import SubprocessKeyListener, can_listen, open_permission_settings, platform_hint
 from ..midi_ports import MidiOutput, list_outputs, pick_default_output
 from ..notes import index_of_name, note_name, note_of_index, note_from_name
 from .. import smf
 from .board import Board, BG
+from ..layout import layout_size
 from .waterfall import WaterfallWindow
 
 TICK_MS = 33
@@ -39,7 +41,8 @@ class App(tk.Tk):
         self.midi_out = MidiOutput()
         self.held: dict[int, int] = {}          # key_index -> note（松键要配对）
         self.events: queue.Queue[tuple[str, str]] = queue.Queue()
-        self.listener = KeyListener(self._queue_press, self._queue_release)
+        # 按键监听放子进程：同进程里 Tk 主循环 + pynput 在 macOS 上会被 SIGTRAP 杀掉
+        self.listener = SubprocessKeyListener(self._queue_press, self._queue_release)
 
         self.follow: FollowEngine | None = None
         self.song: smf.Song | None = None
@@ -48,6 +51,7 @@ class App(tk.Tk):
         self.flashes: dict[int, tuple[tuple[int, int, int], float]] = {}
         self._lit: dict[int, tuple[int, int, int]] = {}
         self._last_status = ""
+        self._perm_check_at = 0.0
 
         self._build()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
@@ -57,61 +61,69 @@ class App(tk.Tk):
 
     # ================= UI =================
     def _build(self) -> None:
-        bar = ttk.Frame(self, padding=(8, 6, 8, 2))
-        bar.pack(fill="x")
-
-        self.btn_connect = ttk.Button(bar, text="连接键盘", width=9, command=self.toggle_device)
+        # 五条工具行：每行都短，macOS（aqua 主题 + AppleSystemUIFont，控件更宽更高）也不会挤到换行裁切
+        bar1 = ttk.Frame(self, padding=(8, 6, 8, 2))
+        bar1.pack(fill="x")
+        self.btn_connect = ttk.Button(bar1, text="连接键盘", width=9, command=self.toggle_device)
         self.btn_connect.pack(side="left")
-        self.lbl_dev = ttk.Label(bar, text="未连接", foreground="#B44")
+        self.lbl_dev = ttk.Label(bar1, text="未连接", foreground="#B44")
         self.lbl_dev.pack(side="left", padx=(6, 12))
 
-        ttk.Button(bar, text="取色", width=6, command=self.pick_color).pack(side="left")
-        self.swatch = tk.Label(bar, width=3, relief="solid", bd=1, bg="#FF3C3C")
+        ttk.Button(bar1, text="取色", width=6, command=self.pick_color).pack(side="left")
+        self.swatch = tk.Label(bar1, width=3, relief="solid", bd=1, bg="#FF3C3C")
         self.swatch.pack(side="left", padx=4)
-
         for rgb in PALETTE:
-            b = tk.Button(bar, width=2, bg="#%02X%02X%02X" % rgb, relief="flat", bd=0,
-                          activebackground="#%02X%02X%02X" % rgb,
-                          command=lambda c=rgb: self.set_color(c))
-            b.pack(side="left", padx=1)
+            # 色板用 Label 画：macOS 的 aqua 主题会忽略 tk.Button 的 bg，按钮会全变白
+            color = "#%02X%02X%02X" % rgb
+            sw = tk.Label(bar1, bg=color, width=2, height=1, padx=5, pady=6,
+                          relief="solid", bd=1, cursor="hand2")
+            sw.pack(side="left", padx=1)
+            sw.bind("<Button-1>", lambda _e, c=rgb: self.set_color(c))
 
-        ttk.Label(bar, text="亮度").pack(side="left", padx=(10, 2))
-        self.var_bright = tk.IntVar(value=100)
-        ttk.Scale(bar, from_=0, to=100, variable=self.var_bright, length=90,
-                  command=lambda _v: self.on_brightness()).pack(side="left")
-        self.lbl_bright = ttk.Label(bar, text="100%", width=5)
-        self.lbl_bright.pack(side="left")
-
-        ttk.Button(bar, text="全灭", width=5, command=self.all_off).pack(side="left", padx=(8, 2))
-        ttk.Button(bar, text="全同色", width=7, command=self.all_same).pack(side="left")
-
-        # 第二行：MIDI 输出
+        # 第二条：亮度 / 全灭 / 全同色 / 按 N 次后熄灭
         bar2 = ttk.Frame(self, padding=(8, 2, 8, 2))
         bar2.pack(fill="x")
-        ttk.Label(bar2, text="MIDI 输出").pack(side="left")
-        self.cmb_midi = ttk.Combobox(bar2, width=28, state="readonly")
-        self.cmb_midi.pack(side="left", padx=(4, 4))
-        self.cmb_midi.bind("<<ComboboxSelected>>", lambda _e: self.on_midi_select())
-        ttk.Button(bar2, text="刷新", width=5, command=self.refresh_midi).pack(side="left")
-        ttk.Checkbutton(bar2, text="按键转 MIDI", variable=self.key_midi).pack(side="left", padx=(4, 0))
-        self.lbl_midi = ttk.Label(bar2, text="未启用", foreground="#888", anchor="w")
-        self.lbl_midi.pack(side="left", padx=6, fill="x", expand=True)
+        ttk.Label(bar2, text="亮度").pack(side="left", padx=(0, 2))
+        self.var_bright = tk.IntVar(value=100)
+        ttk.Scale(bar2, from_=0, to=100, variable=self.var_bright, length=110,
+                  command=lambda _v: self.on_brightness()).pack(side="left")
+        self.lbl_bright = ttk.Label(bar2, text="100%", width=5)
+        self.lbl_bright.pack(side="left")
+        ttk.Button(bar2, text="全灭", width=5, command=self.all_off).pack(side="left", padx=(12, 2))
+        ttk.Button(bar2, text="全同色", width=7, command=self.all_same).pack(side="left")
+        ttk.Label(bar2, text="按").pack(side="left", padx=(14, 1))
+        self.var_n = tk.IntVar(value=0)
+        ttk.Spinbox(bar2, from_=0, to=20, width=3, textvariable=self.var_n).pack(side="left")
+        ttk.Label(bar2, text="次后熄灭").pack(side="left")
 
-        # 第三行：熄灭次数 / 跟弹 / 瀑布流
+        # 第三条：MIDI 输出
         bar3 = ttk.Frame(self, padding=(8, 2, 8, 2))
         bar3.pack(fill="x")
-        ttk.Label(bar3, text="按").pack(side="left")
-        self.var_n = tk.IntVar(value=0)
-        ttk.Spinbox(bar3, from_=0, to=20, width=3, textvariable=self.var_n).pack(side="left")
-        ttk.Label(bar3, text="次后熄灭").pack(side="left", padx=(0, 14))
+        ttk.Label(bar3, text="MIDI 输出").pack(side="left")
+        self.cmb_midi = ttk.Combobox(bar3, width=28, state="readonly")
+        self.cmb_midi.pack(side="left", padx=(4, 4))
+        self.cmb_midi.bind("<<ComboboxSelected>>", lambda _e: self.on_midi_select())
+        ttk.Button(bar3, text="刷新", width=5, command=self.refresh_midi).pack(side="left")
+        ttk.Checkbutton(bar3, text="按键转 MIDI", variable=self.key_midi).pack(side="left", padx=(4, 0))
+        self.lbl_midi = ttk.Label(bar3, text="未启用", foreground="#888", anchor="w")
+        self.lbl_midi.pack(side="left", padx=6, fill="x", expand=True)
 
-        ttk.Button(bar3, text="选 MIDI 曲目", command=self.pick_song).pack(side="left", padx=(0, 4))
-        self.btn_follow = ttk.Button(bar3, text="开始跟弹", width=9, command=self.toggle_follow)
+        # 第四条：跟弹 / 瀑布流
+        bar4 = ttk.Frame(self, padding=(8, 2, 8, 2))
+        bar4.pack(fill="x")
+        ttk.Button(bar4, text="选 MIDI 曲目", command=self.pick_song).pack(side="left", padx=(0, 4))
+        self.btn_follow = ttk.Button(bar4, text="开始跟弹", width=9, command=self.toggle_follow)
         self.btn_follow.pack(side="left")
-        ttk.Checkbutton(bar3, text="等待型", variable=self.follow_wait).pack(side="left", padx=4)
-        ttk.Button(bar3, text="瀑布流", width=7, command=self.open_waterfall).pack(side="left", padx=4)
-        self.lbl_song = ttk.Label(bar3, text="未选曲目", foreground="#888", anchor="w")
+        ttk.Checkbutton(bar4, text="等待型", variable=self.follow_wait).pack(side="left", padx=4)
+        ttk.Button(bar4, text="瀑布流", width=7, command=self.open_waterfall).pack(side="left", padx=4)
+        self.lbl_song = ttk.Label(bar4, text="未选曲目", foreground="#888", anchor="w")
         self.lbl_song.pack(side="left", padx=6, fill="x", expand=True)
+
+        # macOS 没给「输入监控」权限时，给一个按钮直接跳到系统设置（其余平台不显示）
+        self.btn_perm = None
+        if sys.platform == "darwin":
+            self.btn_perm = ttk.Button(bar4, text="授权输入监控", width=12,
+                                       command=open_permission_settings)
 
         self.board = Board(self, self.user_table, self.on_cap_click)
         self.board.pack(fill="both", expand=True)
@@ -120,6 +132,18 @@ class App(tk.Tk):
         status.pack(fill="x")
         self.lbl_status = ttk.Label(status, text="左键点键帽上色，右键熄灭", foreground="#999")
         self.lbl_status.pack(side="left")
+
+        # 自适应窗口：按本机实测的“所需宽度/高度”撑开，任何平台都不会把右侧控件裁掉。
+        # （macOS 同一套控件比 Windows 宽约 20%～25%，写死 900x412 在 Mac 上会被切）
+        self.update_idletasks()
+        rows = (bar1, bar2, bar3, bar4, status)
+        need_w = max(w.winfo_reqwidth() for w in rows) + 16
+        board_w, board_h = layout_size(self.board.caps)
+        need_h = sum(w.winfo_reqheight() for w in rows) + board_h + 26
+        win_w = int(min(max(880, need_w), self.winfo_screenwidth() - 40))
+        win_h = int(min(max(400, need_h), self.winfo_screenheight() - 100))
+        self.geometry(f"{win_w}x{win_h}")
+        self.minsize(min(820, win_w), min(win_h, 380))
 
         self.refresh_midi(select_default=True)
 
@@ -215,9 +239,18 @@ class App(tk.Tk):
 
     # ================= 按键监听 =================
     def _try_listener(self) -> None:
+        allowed, why = can_listen()
+        if not allowed:
+            # 没授权就别启动监听：macOS 会让建事件监听的进程直接崩掉
+            self.lbl_status.config(text=why)
+            if self.btn_perm is not None and not self.btn_perm.winfo_ismapped():
+                self.btn_perm.pack(side="left", padx=6)
+            return
+        if self.btn_perm is not None and self.btn_perm.winfo_ismapped():
+            self.btn_perm.pack_forget()
         ok = self.listener.start()
         if not ok:
-            hint = platform_hint() or "按键监听启动失败（pynput 没装上？）"
+            hint = self.listener.error or platform_hint() or "按键监听启动失败（pynput 没装上？）"
             self.lbl_status.config(text=hint)
         self.update_status()
 
@@ -343,6 +376,11 @@ class App(tk.Tk):
     def _loop(self) -> None:
         now = time.monotonic()
         self._drain_events()
+        # 用户去系统设置里勾了权限后，不用重启程序，自动开始监听
+        if not self.listener.is_listening and now > self._perm_check_at:
+            self._perm_check_at = now + 2.0
+            if can_listen()[0]:
+                self._try_listener()
         active: dict[int, tuple[int, int, int]] = {}
         if self.follow is not None:
             self.follow.update(now)

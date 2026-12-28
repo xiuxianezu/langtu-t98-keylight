@@ -79,6 +79,7 @@ python -m keylight                # 图形界面
 python -m keylight probe          # 查设备
 python -m keylight set K FF0000   # 点一个键
 python tests/selftest.py          # 纯逻辑自测
+python tools/layout_test.py       # 界面布局自检（工具栏不裁切 / 键帽不重叠）
 ```
 
 macOS 需要给终端「输入监控 / 辅助功能」权限，MIDI 发声要用 FluidSynth 或 IAC 总线——细节见 [`python/README.md`](python/README.md)。
