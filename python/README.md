@@ -50,6 +50,27 @@ python tests/selftest.py           # 纯逻辑自测（不需要真键盘）
 - 「选 MIDI 曲目」→「开始跟弹」：黄=该按、绿=按对、红=错过/按错；「等待型」= 不按对就停在这一步
 - 「瀑布流」：音符块从画布顶端下落，落线时按对应键，Perfect ≤65ms / Great ≤130ms / Good ≤210ms
 
+## 桌面快捷方式与图标
+
+仓库自带图标资源 `assets/keylight.ico`（Windows 多尺寸）与 `assets/keylight.png`（跨平台），
+主窗启动时会自动把它设成标题栏/任务栏/Dock 图标。
+
+Windows 一键在桌面建快捷方式（用 `pythonw.exe` 启动，双击不会弹黑窗口）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\install_shortcut.ps1
+# 需要指定解释器时：-Python "C:\Python313\pythonw.exe"；想改名字：-Name "T98 键灯"
+```
+
+macOS 想双击启动，可以自己写一个 `~/Desktop/T98 键灯.command`：
+
+```bash
+#!/bin/zsh
+cd "<仓库>/python" && .venv/bin/python -m keylight
+```
+
+再 `chmod +x` 它即可（首次会问「输入监控」权限，勾上终端/Python 就行）。
+
 ## 架构
 
 ```

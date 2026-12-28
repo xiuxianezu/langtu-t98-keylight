@@ -5,6 +5,7 @@ from __future__ import annotations
 import queue
 import sys
 import time
+from pathlib import Path
 import tkinter as tk
 from tkinter import colorchooser, filedialog, messagebox, ttk
 
@@ -55,12 +56,33 @@ class App(tk.Tk):
         self._perm_check_at = 0.0
 
         self._build()
+        self._set_icon()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         self.after(200, self.connect_device)
         self.after(400, self._try_listener)
         self.after(TICK_MS, self._loop)
 
     # ================= UI =================
+    # ---------- 窗口/任务栏图标 ----------
+    def _set_icon(self) -> None:
+        """assets/keylight.png（所有平台）与 assets/keylight.ico（Windows 任务栏）都用上。
+
+        找不到资源就静默跳过：图标只是好看，不能影响启动。
+        """
+        base = Path(__file__).resolve().parents[2] / "assets"   # python/assets
+        png, ico = base / "keylight.png", base / "keylight.ico"
+        try:
+            if png.exists():
+                self._icon_img = tk.PhotoImage(file=str(png))      # 必须留引用，否则会被回收
+                self.iconphoto(True, self._icon_img)
+        except Exception:
+            pass
+        try:
+            if ico.exists() and sys.platform == "win32":
+                self.iconbitmap(str(ico))
+        except Exception:
+            pass
+
     def _build(self) -> None:
         # 五条工具行：每行都短，macOS（aqua 主题 + AppleSystemUIFont，控件更宽更高）也不会挤到换行裁切
         bar1 = ttk.Frame(self, padding=(8, 6, 8, 2))
