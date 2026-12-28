@@ -11,10 +11,14 @@
 Windows 版和跨平台版分开放，各自一个目录、各自一个解决方案，互不干扰：
 
 ```
-windows/                     仅 Windows
+windows/                     仅 Windows（C# WinForms）
   LangtuT98.Windows.sln
   KeyLightGui/               WinForms 图形界面（点灯 + MIDI 跟弹 + 瀑布流游戏）
-cross/                       跨平台（Windows / Linux / macOS）
+python/                      跨平台（Windows / macOS / Linux）★ 推荐
+  pyproject.toml
+  keylight/                  协议 / 设备 / 按键 / MIDI / 引擎 / tkinter 界面
+  tests/selftest.py          纯逻辑自测，不需要真键盘
+cross/                       跨平台（C#）
   LangtuT98.Cross.sln
   KeyLightCross/             命令行版
   KeyLightAvalonia/          Avalonia 图形界面版
@@ -63,6 +67,22 @@ tools/                       三个生成器 + 键位坐标 layout.json + 截图
 验证过的对照：左 Shift `90` = 包5 槽0、`A` = 59 = 包3 槽5、`F` = 62 = 包3 槽8、`Z` = 89 = 包4 槽17。
 全部键的 `key_index` 见 `windows/KeyLightGui/KeyMap.g.cs`（或 `cross/KeyLightCross/KeyTable.g.cs`）。
 
+## Python 跨平台版（`python/`）
+
+`windows/KeyLightGui` 的 Python 复刻，**Windows / macOS / Linux 同一份代码**，不碰 Windows 专有库：
+灯控用 hidapi，按键用 pynput，MIDI 输出按平台走 winmm / CoreMIDI / pygame.midi，界面用自带的 tkinter。
+
+```bash
+cd python
+pip install -r requirements.txt
+python -m keylight                # 图形界面
+python -m keylight probe          # 查设备
+python -m keylight set K FF0000   # 点一个键
+python tests/selftest.py          # 纯逻辑自测
+```
+
+macOS 需要给终端「输入监控 / 辅助功能」权限，MIDI 发声要用 FluidSynth 或 IAC 总线——细节见 [`python/README.md`](python/README.md)。
+
 ## 编译与运行
 
 需要 .NET 10 SDK。三个生成物（`MainForm.Designer.cs` / `MainWindow.axaml` / `KeyTable.g.cs`）已经随仓库提交，**直接 clone 就能编译**；只有改了 `tools/layout.json`（键位/键帽大小）才需要重跑生成器：
@@ -109,3 +129,5 @@ dotnet run --project cross/KeyLightCross -- set A FF0000
 ## 免责声明
 
 仅用于学习和自己设备的美化，逆向得到的报文格式未做任何担保；据此操作造成的设备异常请自行承担。
+
+

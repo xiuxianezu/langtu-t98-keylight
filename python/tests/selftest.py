@@ -1,0 +1,154 @@
+"""纯逻辑自测（不需要键盘、不需要 MIDI 端口）：
+
+    python tests/selftest.py
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from keylight import protocol as P                      # noqa: E402
+from keylight import smf                                 # noqa: E402
+from keylight.colortable import ColorTable               # noqa: E402
+from keylight.device import T98Device                    # noqa: E402
+from keylight.follow import FollowEngine                 # noqa: E402
+from keylight.game import GameEngine                     # noqa: E402
+from keylight.layout import caps_by_index, layout_size, load_layout  # noqa: E402
+from keylight.notes import (index_of_name, key_name_of_index,  # noqa: E402
+                            note_name, note_of_index)
+
+SAMPLE = Path(__file__).resolve().parents[1] / "samples" / "little-star.mid"
+
+
+class FakeHid:
+    """假的 hidapi：记录写进去的帧，方便验证协议。"""
+
+    class _Dev:
+        def __init__(self, log):
+            self.log = log
+
+        def open_path(self, path):
+            self.log.append(("open", path))
+
+        def set_nonblocking(self, _v):
+            pass
+
+        def write(self, buf):
+            self.log.append(("write", bytes(buf)))
+            return len(buf)
+
+        def read(self, n):
+            return []
+
+        def close(self):
+            pass
+
+    def __init__(self):
+        self.log = []
+
+    def enumerate(self, *_a):
+        return [
+            {"vendor_id": P.VID, "product_id": P.PID_WIRED, "interface_number": 0,
+             "usage_page": 0xFF02, "path": b"fake-mi-00"},
+            {"vendor_id": P.VID, "product_id": P.PID_WIRED, "interface_number": 1,
+             "usage_page": 0x0001, "path": b"fake-kbd"},
+        ]
+
+    def device(self):
+        return FakeHid._Dev(self.log)
+
+
+def test_protocol() -> None:
+    f = P.frame(P.CMD_HANDSHAKE)
+    assert len(f) == 65 and f[:6] == bytes((0, 0xAA, 0x55, 0xCC, 0x33, 0x0E)), "帧头不对"
+    assert P.slot_of(59) == (3, 5) and P.offset_of(59) == 177, "A 的槽位换算不对"
+    assert P.slot_of(90) == (5, 0), "左 Shift 应该是第 5 包第 0 槽"
+    assert len(P.frame(0x07, P.EFFECT_CUSTOM)) == 65
+
+
+def test_colortable() -> None:
+    t = ColorTable()
+    t.set_index(59, (255, 0, 0))
+    assert t.get_index(59) == (255, 0, 0) and 3 in t.dirty
+    assert len(t.packet(3)) == 54 and t.packet(3, 0) == bytes(54)
+    assert t.packet(3, 50)[15:18] == b"\x80\x00\x00"   # 亮度 50% 缩放
+    t.clear()
+    assert t.get_index(59) == (0, 0, 0)
+
+
+def test_layout() -> None:
+    caps = load_layout()
+    assert len(caps) == 99, f"键帽数应为 99，实际 {len(caps)}"
+    w, h = layout_size(caps)
+    assert 700 < w < 900 and 180 < h < 260
+    assert not [k for k, v in caps_by_index(caps).items() if len(v) > 1], "有重复 key_index"
+
+
+def test_notes() -> None:
+    assert index_of_name("A") == 59 and key_name_of_index(59) == "A"
+    assert index_of_name("Shift") == 90
+    assert note_of_index(66) == 60 and note_name(60) == "C4"    # K = 中央 C
+    assert note_name(61) == "C#4"
+
+
+def test_device() -> None:
+    fake = FakeHid()
+    dev = T98Device(hid_module=fake)
+    assert dev.open(), "假设备应该能打开"
+    writes = [x for x in fake.log if x[0] == "write"]
+    assert [w[1][5] for w in writes][:3] == [P.CMD_HANDSHAKE, P.CMD_EFFECT, P.CMD_COMMIT]
+    dev.table.set_index(59, (0, 255, 0))
+    dev.flush()
+    writes = [x for x in fake.log if x[0] == "write"]
+    table_cmds = [w[1][5] for w in writes if w[1][5] >= P.CMD_TABLE0]
+    assert table_cmds == [0xF6, 0xF7, 0xF8, 0xF9, 0xFA, 0xFB], "应当按顺序发 6 包"
+    pkt3 = [w[1][6:60] for w in writes if w[1][5] == 0xF9][0]
+    assert pkt3[15:18] == bytes((0, 255, 0)), "A 的颜色没落在第 3 包的第 15 字节"
+    dev.close()
+
+
+def test_smf_and_engines() -> None:
+    if not SAMPLE.exists():
+        print("（跳过 MIDI 测试：没找到 little-star.mid）")
+        return
+    song = smf.load(SAMPLE)
+    assert len(song.notes) == 42, f"小星星应有 42 个音，实际 {len(song.notes)}"
+    assert 15 < song.length < 30, f"时长应约 20 秒，实际 {song.length}"
+
+    fe = FollowEngine(song.notes, wait_mode=True)
+    fe.start(0.0)
+    fe.update(0.1)
+    st = fe.current
+    assert st is not None and st.keys, "跟弹第一步应该有键"
+    assert fe.colors(0.2)[st.keys[0]] == (255, 190, 0), "该按的键应亮黄色"
+    assert fe.press(st.keys[0], 0.3) == "hit"
+    assert fe.stats.hits == 1
+    assert fe.press(15, 0.4) == "wrong"
+
+    ge = GameEngine(song.notes)
+    ge.start(100.0)
+    b = ge.next_block(100.0)
+    assert b is not None
+    assert ge.press(b.pitch, 100.0 + b.time) == "perfect"
+    assert ge.score == 303 and ge.combo == 1
+    ge.update(100.0 + b.time + 1.2)
+    assert ge.counts["miss"] >= 1, "过窗没按应当记 Miss"
+
+
+def main() -> int:
+    tests = [test_protocol, test_colortable, test_layout, test_notes,
+             test_device, test_smf_and_engines]
+    for t in tests:
+        t()
+        print(f"✓ {t.__name__}")
+    print(f"全部 {len(tests)} 组通过")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+

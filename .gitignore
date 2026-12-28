@@ -10,3 +10,11 @@ out/
 # 打包产物
 dist/
 *.zip
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+build/

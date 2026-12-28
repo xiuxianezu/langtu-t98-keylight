@@ -1,0 +1,408 @@
+"""主窗口：键灯 + MIDI 输出 + 跟弹练习 + 瀑布流入口。全部用 tkinter/ttk，三平台通用。"""
+
+from __future__ import annotations
+
+import queue
+import time
+import tkinter as tk
+from tkinter import colorchooser, filedialog, messagebox, ttk
+
+from ..colortable import ColorTable
+from ..device import T98Device
+from ..follow import FollowEngine
+from ..keys import KeyListener, platform_hint
+from ..midi_ports import MidiOutput, list_outputs, pick_default_output
+from ..notes import index_of_name, note_name, note_of_index, note_from_name
+from .. import smf
+from .board import Board, BG
+from .waterfall import WaterfallWindow
+
+TICK_MS = 33
+PALETTE = [(255, 60, 60), (255, 170, 0), (255, 240, 0), (60, 230, 90),
+           (0, 200, 255), (80, 110, 255), (200, 80, 255), (255, 255, 255)]
+
+
+class App(tk.Tk):
+    def __init__(self) -> None:
+        super().__init__()
+        self.title("狼途 T98 键灯 · Python 跨平台版")
+        self.configure(bg=BG)
+        self.geometry("900x412")
+        self.minsize(820, 360)
+
+        self.device = T98Device()
+        self.user_table = ColorTable()          # 用户自己点的颜色（不被跟弹覆盖）
+        self.cur_color = PALETTE[0]
+        self.home_after_n = 0                   # 按 N 次后熄灭，0 = 不限
+        self.counters: dict[int, int] = {}
+
+        self.midi_out = MidiOutput()
+        self.held: dict[int, int] = {}          # key_index -> note（松键要配对）
+        self.events: queue.Queue[tuple[str, str]] = queue.Queue()
+        self.listener = KeyListener(self._queue_press, self._queue_release)
+
+        self.follow: FollowEngine | None = None
+        self.song: smf.Song | None = None
+        self.follow_wait = tk.BooleanVar(value=True)
+        self.key_midi = tk.BooleanVar(value=True)      # 按键是否转成 MIDI（关掉就只听不发）
+        self.flashes: dict[int, tuple[tuple[int, int, int], float]] = {}
+        self._lit: dict[int, tuple[int, int, int]] = {}
+        self._last_status = ""
+
+        self._build()
+        self.protocol("WM_DELETE_WINDOW", self.on_close)
+        self.after(200, self.connect_device)
+        self.after(400, self._try_listener)
+        self.after(TICK_MS, self._loop)
+
+    # ================= UI =================
+    def _build(self) -> None:
+        bar = ttk.Frame(self, padding=(8, 6, 8, 2))
+        bar.pack(fill="x")
+
+        self.btn_connect = ttk.Button(bar, text="连接键盘", width=9, command=self.toggle_device)
+        self.btn_connect.pack(side="left")
+        self.lbl_dev = ttk.Label(bar, text="未连接", foreground="#B44")
+        self.lbl_dev.pack(side="left", padx=(6, 12))
+
+        ttk.Button(bar, text="取色", width=6, command=self.pick_color).pack(side="left")
+        self.swatch = tk.Label(bar, width=3, relief="solid", bd=1, bg="#FF3C3C")
+        self.swatch.pack(side="left", padx=4)
+
+        for rgb in PALETTE:
+            b = tk.Button(bar, width=2, bg="#%02X%02X%02X" % rgb, relief="flat", bd=0,
+                          activebackground="#%02X%02X%02X" % rgb,
+                          command=lambda c=rgb: self.set_color(c))
+            b.pack(side="left", padx=1)
+
+        ttk.Label(bar, text="亮度").pack(side="left", padx=(10, 2))
+        self.var_bright = tk.IntVar(value=100)
+        ttk.Scale(bar, from_=0, to=100, variable=self.var_bright, length=90,
+                  command=lambda _v: self.on_brightness()).pack(side="left")
+        self.lbl_bright = ttk.Label(bar, text="100%", width=5)
+        self.lbl_bright.pack(side="left")
+
+        ttk.Button(bar, text="全灭", width=5, command=self.all_off).pack(side="left", padx=(8, 2))
+        ttk.Button(bar, text="全同色", width=7, command=self.all_same).pack(side="left")
+
+        # 第二行：MIDI 输出
+        bar2 = ttk.Frame(self, padding=(8, 2, 8, 2))
+        bar2.pack(fill="x")
+        ttk.Label(bar2, text="MIDI 输出").pack(side="left")
+        self.cmb_midi = ttk.Combobox(bar2, width=28, state="readonly")
+        self.cmb_midi.pack(side="left", padx=(4, 4))
+        self.cmb_midi.bind("<<ComboboxSelected>>", lambda _e: self.on_midi_select())
+        ttk.Button(bar2, text="刷新", width=5, command=self.refresh_midi).pack(side="left")
+        ttk.Checkbutton(bar2, text="按键转 MIDI", variable=self.key_midi).pack(side="left", padx=(4, 0))
+        self.lbl_midi = ttk.Label(bar2, text="未启用", foreground="#888", anchor="w")
+        self.lbl_midi.pack(side="left", padx=6, fill="x", expand=True)
+
+        # 第三行：熄灭次数 / 跟弹 / 瀑布流
+        bar3 = ttk.Frame(self, padding=(8, 2, 8, 2))
+        bar3.pack(fill="x")
+        ttk.Label(bar3, text="按").pack(side="left")
+        self.var_n = tk.IntVar(value=0)
+        ttk.Spinbox(bar3, from_=0, to=20, width=3, textvariable=self.var_n).pack(side="left")
+        ttk.Label(bar3, text="次后熄灭").pack(side="left", padx=(0, 14))
+
+        ttk.Button(bar3, text="选 MIDI 曲目", command=self.pick_song).pack(side="left", padx=(0, 4))
+        self.btn_follow = ttk.Button(bar3, text="开始跟弹", width=9, command=self.toggle_follow)
+        self.btn_follow.pack(side="left")
+        ttk.Checkbutton(bar3, text="等待型", variable=self.follow_wait).pack(side="left", padx=4)
+        ttk.Button(bar3, text="瀑布流", width=7, command=self.open_waterfall).pack(side="left", padx=4)
+        self.lbl_song = ttk.Label(bar3, text="未选曲目", foreground="#888", anchor="w")
+        self.lbl_song.pack(side="left", padx=6, fill="x", expand=True)
+
+        self.board = Board(self, self.user_table, self.on_cap_click)
+        self.board.pack(fill="both", expand=True)
+
+        status = ttk.Frame(self, padding=(8, 2, 8, 6))
+        status.pack(fill="x")
+        self.lbl_status = ttk.Label(status, text="左键点键帽上色，右键熄灭", foreground="#999")
+        self.lbl_status.pack(side="left")
+
+        self.refresh_midi(select_default=True)
+
+    # ================= 设备 =================
+    def connect_device(self) -> None:
+        ok = self.device.open()
+        self.device.set_brightness(self.var_bright.get())
+        if ok:
+            self.lbl_dev.config(text=f"已连接 · {self.device.port_name}", foreground="#2A8")
+            self.btn_connect.config(text="断开")
+            self.push_all()
+        else:
+            self.lbl_dev.config(text=f"未连接（{self.device.last_error}）", foreground="#B44")
+        self.update_status()
+
+    def toggle_device(self) -> None:
+        if self.device.is_open:
+            self.device.close()
+            self.btn_connect.config(text="连接键盘")
+            self.lbl_dev.config(text="未连接", foreground="#B44")
+        else:
+            self.connect_device()
+        self.update_status()
+
+    def push_all(self) -> None:
+        """把用户色表整张下发。"""
+        self._copy_user_to_device()
+        self.device.flush()
+        self.board.refresh()
+
+    def _copy_user_to_device(self) -> None:
+        self.device.table.data[:] = self.user_table.data
+        self.device.table.dirty = set(range(6))
+
+    # ================= 键帽交互 =================
+    def set_color(self, rgb: tuple[int, int, int]) -> None:
+        self.cur_color = rgb
+        self.swatch.config(bg="#%02X%02X%02X" % rgb)
+
+    def pick_color(self) -> None:
+        rgb, _ = colorchooser.askcolor(color="#%02X%02X%02X" % self.cur_color, title="选颜色")
+        if rgb:
+            self.set_color(tuple(int(v) for v in rgb))
+
+    def on_cap_click(self, cap, button: int) -> None:
+        if cap.index == 0:
+            return
+        if button == 3:
+            self.user_table.off_index(cap.index)
+            self.counters.pop(cap.index, None)
+        else:
+            n = int(self.var_n.get() or 0)
+            if n > 0:
+                c = self.counters.get(cap.index, 0) + 1
+                if c >= n:
+                    self.user_table.off_index(cap.index)
+                    self.counters.pop(cap.index, None)
+                    self._flash(cap.index, (255, 255, 255), 0.12)
+                else:
+                    self.counters[cap.index] = c
+                    self.user_table.set_index(cap.index, self.cur_color)
+            else:
+                self.user_table.set_index(cap.index, self.cur_color)
+        self._apply_user_key(cap.index)
+        self.board.refresh()
+
+    def _apply_user_key(self, idx: int) -> None:
+        """单个键改色后立刻写下去（如果不在跟弹里）。"""
+        if self.follow is None and idx not in self._lit:
+            self.device.table.set_index(idx, self.user_table.get_index(idx))
+            self.device.flush_dirty()
+
+    def all_off(self) -> None:
+        self.user_table.clear()
+        if self.follow is None:
+            self.push_all()
+
+    def all_same(self) -> None:
+        self.user_table.fill(self.cur_color)
+        if self.follow is None:
+            self.push_all()
+
+    def on_brightness(self) -> None:
+        v = int(self.var_bright.get())
+        self.lbl_bright.config(text=f"{v}%")
+        self.device.set_brightness(v)
+        if self.follow is None:
+            self.device.table.dirty = set(range(6))
+            self.device.flush_dirty()
+
+    def _flash(self, idx: int, rgb: tuple[int, int, int], seconds: float = 0.25) -> None:
+        self.flashes[idx] = (rgb, time.monotonic() + seconds)
+
+    # ================= 按键监听 =================
+    def _try_listener(self) -> None:
+        ok = self.listener.start()
+        if not ok:
+            hint = platform_hint() or "按键监听启动失败（pynput 没装上？）"
+            self.lbl_status.config(text=hint)
+        self.update_status()
+
+    def _queue_press(self, name: str) -> None:
+        self.events.put(("press", name))
+
+    def _queue_release(self, name: str) -> None:
+        self.events.put(("release", name))
+
+    def _drain_events(self) -> None:
+        while True:
+            try:
+                kind, name = self.events.get_nowait()
+            except queue.Empty:
+                return
+            idx = index_of_name(name)
+            if not idx:
+                continue
+            if kind == "press":
+                self.on_key_press(idx)
+            else:
+                self.on_key_release(idx)
+
+    def on_key_press(self, idx: int) -> None:
+        note = note_of_index(idx)
+        if self.key_midi.get() and self.midi_out.is_open and note:
+            self.midi_out.note_on(note, 100)
+            self.held[idx] = note
+        if self.follow is not None:
+            res = self.follow.press(idx, time.monotonic())
+            if res == "hit":
+                self._flash(idx, (0, 220, 80), 0.3)
+        if self.waterfall is not None and self.waterfall.alive:
+            self.waterfall.on_key(note)
+
+    def on_key_release(self, idx: int) -> None:
+        note = self.held.pop(idx, 0)
+        if note and self.midi_out.is_open:
+            self.midi_out.note_off(note)
+
+    # ================= MIDI =================
+    def refresh_midi(self, select_default: bool = False) -> None:
+        ports = list_outputs()
+        self._midi_ports = ports
+        self.cmb_midi["values"] = ["不使用"] + [f"{i} · {n}" for i, n in ports]
+        if select_default or not self.cmb_midi.get():
+            best = pick_default_output()
+            if best:
+                idx, name = best
+                self.cmb_midi.set(f"{idx} · {name}")
+                self.midi_out.open(idx)
+                self.lbl_midi.config(text="已启用：" + name[:34], foreground="#2A8")
+                self.midi_out.program_change(24)   # 尼龙吉他，接近 Fingersonic 音色
+            else:
+                self.cmb_midi.set("不使用")
+                self.lbl_midi.config(text="没有可用的输出端口", foreground="#888")
+        self.update_status()
+
+    def on_midi_select(self) -> None:
+        text = self.cmb_midi.get()
+        if not text or text == "不使用":
+            self.midi_out.close()
+            self.lbl_midi.config(text="未启用", foreground="#888")
+        else:
+            dev_id = int(text.split("·")[0].strip())
+            if self.midi_out.open(dev_id):
+                self.lbl_midi.config(text="已启用：" + self.midi_out.name[:34], foreground="#2A8")
+                self.midi_out.program_change(24)
+            else:
+                self.lbl_midi.config(text="打开失败", foreground="#B44")
+        self.update_status()
+
+    # ================= 跟弹 =================
+    def pick_song(self) -> None:
+        p = filedialog.askopenfilename(title="选一个 MIDI", filetypes=[("MIDI", "*.mid *.midi"), ("全部", "*.*")])
+        if not p:
+            return
+        try:
+            self.song = smf.load(p)
+        except Exception as e:
+            messagebox.showerror("读不了这个 MIDI", str(e))
+            return
+        self.lbl_song.config(text=f"{self.song.name} · {len(self.song.notes)} 音 · {self.song.length:.1f}s",
+                             foreground="#CCC")
+
+    def toggle_follow(self) -> None:
+        if self.follow is not None:
+            self.stop_follow()
+            return
+        if self.song is None:
+            messagebox.showinfo("先选曲目", "点「选 MIDI 曲目」挑一个 .mid 文件。")
+            return
+        self.follow = FollowEngine(self.song.notes, lead=1.2, wait_mode=bool(self.follow_wait.get()))
+        self.follow.start(time.monotonic())
+        self.btn_follow.config(text="停止跟弹")
+        self.lbl_status.config(text="跟弹中：黄=该按，绿=按对，红=错过")
+
+    def stop_follow(self) -> None:
+        self.follow = None
+        self.btn_follow.config(text="开始跟弹")
+        self._restore_user_all()
+        self.lbl_status.config(text="跟弹已停止")
+
+    def _restore_user_all(self) -> None:
+        self._lit.clear()
+        self._copy_user_to_device()
+        self.device.flush()
+        self.board.refresh()
+
+    # ================= 瀑布流 =================
+    waterfall = None
+
+    def open_waterfall(self) -> None:
+        if self.song is None:
+            messagebox.showinfo("先选曲目", "瀑布流也要先选一个 .mid 曲目。")
+            return
+        if self.waterfall is not None and self.waterfall.alive:
+            self.waterfall.focus()
+            return
+        self.waterfall = WaterfallWindow(self, self.song, self.device, self.user_table)
+
+    # ================= 主循环 =================
+    def _loop(self) -> None:
+        now = time.monotonic()
+        self._drain_events()
+        active: dict[int, tuple[int, int, int]] = {}
+        if self.follow is not None:
+            self.follow.update(now)
+            active.update(self.follow.colors(now))
+            if self.follow.finished:
+                self.stop_follow()
+            else:
+                cur, total = self.follow.progress(now)
+                s = self.follow.stats
+                self.lbl_status.config(
+                    text=f"跟弹 {cur:.1f}/{total:.1f}s · 命中 {s.hits} · 错过 {s.misses} · 误按 {s.wrong}")
+        for k in [k for k, (_, until) in self.flashes.items() if until <= now]:
+            self.flashes.pop(k, None)
+        for k, (rgb, until) in self.flashes.items():
+            active[k] = rgb
+        self._apply_active(active)
+        self.device.flush_dirty()
+        self.after(TICK_MS, self._loop)
+
+    def _apply_active(self, active: dict[int, tuple[int, int, int]]) -> None:
+        """把跟弹/闪烁的颜色盖到设备色表上，退出的键恢复成用户自己的颜色。"""
+        changed = set(active) ^ set(self._lit) or any(active[k] != self._lit.get(k) for k in active)
+        for k in self._lit:
+            if k not in active:
+                self.device.table.set_index(k, self.user_table.get_index(k))
+        for k, rgb in active.items():
+            self.device.table.set_index(k, rgb)
+        self._lit = dict(active)
+        if changed:
+            self.board.refresh(active)
+
+    def update_status(self) -> None:
+        dev = self.device.port_name if self.device.is_open else "未连接"
+        lis = "监听中" if self.listener.is_listening else "未监听"
+        mid = self.midi_out.name if self.midi_out.is_open else "未启用"
+        text = f"设备 {dev} · 按键 {lis} · MIDI {mid}"
+        if self.lbl_status.cget("text").startswith("设备") or text != self._last_status:
+            if self.follow is None:
+                self.lbl_status.config(text=text)
+        self._last_status = text
+
+    # ================= 退出 =================
+    def on_close(self) -> None:
+        try:
+            self.listener.stop()
+            self.device.clear_all()
+            self.device.flush()
+            self.device.close()
+            self.midi_out.all_notes_off()
+            self.midi_out.close()
+        except Exception:
+            pass
+        self.destroy()
+
+
+def main() -> None:
+    app = App()
+    app.mainloop()
+
+
+
+
+

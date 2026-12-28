@@ -1,0 +1,7 @@
+# Windows / macOS：只用这三个
+hidapi>=0.14
+mido>=1.3
+pynput>=1.7
+
+# Linux 上的 MIDI 输出需要 pygame.midi（Windows 走 winmm、macOS 走 CoreMIDI）
+# pygame>=2.5 ; sys_platform == "linux"
