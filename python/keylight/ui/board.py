@@ -37,8 +37,11 @@ class Board(tk.Frame):
             bg=BOARD_BG, highlightthickness=1, highlightbackground="#3A3A42",
         )
         self.canvas.pack(padx=6, pady=6)
-        self._items: dict[str, int] = {}          # cap.name -> 矩形 item
-        self._texts: dict[str, int] = {}          # cap.name -> 文字 item
+        # 按「在 self.caps 里的序号」存 item，不能按 cap.name 存：
+        # layout.json 里主键区数字行与小键盘数字键都叫 1x/2x…/0x（label 都是 1…0），
+        # 用 name 当字典键会被后画的小键盘覆盖，主键区 1-0 就永远刷新不到、界面一直是暗的。
+        self._items: list[int] = []               # 序号 -> 矩形 item
+        self._texts: list[int] = []               # 序号 -> 文字 item
         self._draw()
         self.canvas.bind("<Button-1>", lambda e: self._click(e, 1))
         self.canvas.bind("<Button-3>", lambda e: self._click(e, 3))
@@ -58,13 +61,13 @@ class Board(tk.Frame):
                 (x0 + x1) / 2, (y0 + y1) / 2, text=cap.label,
                 fill="#C9C9D2", font=(KEY_FONT, max(7, int(cap.font * 1.35 * s)), "bold"),
             )
-            self._items[cap.name] = rid
-            self._texts[cap.name] = tid
+            self._items.append(rid)               # 按绘制顺序存，名字重复也不怕
+            self._texts.append(tid)
         self.refresh()
 
     def refresh(self, overlay: dict[int, tuple[int, int, int]] | None = None) -> None:
         """把色表颜色搬到键帽上；overlay 是跟弹/闪烁的临时颜色，优先显示。"""
-        for cap in self.caps:
+        for i, cap in enumerate(self.caps):
             rgb = overlay.get(cap.index) if overlay else None
             if rgb is None:
                 rgb = self.table.get_index(cap.index)
@@ -72,8 +75,8 @@ class Board(tk.Frame):
                 fill = CAP_OFF
             else:
                 fill = "#%02X%02X%02X" % rgb if any(rgb) else CAP_OFF
-            rid = self._items.get(cap.name)
-            tid = self._texts.get(cap.name)
+            rid = self._items[i] if i < len(self._items) else None
+            tid = self._texts[i] if i < len(self._texts) else None
             if rid:
                 self.canvas.itemconfigure(rid, fill=fill)
             if tid:

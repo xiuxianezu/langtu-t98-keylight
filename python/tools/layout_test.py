@@ -130,6 +130,29 @@ def check_window(name: str, win, extra_canvas=None) -> list[tuple[str, bool, str
     return [(f"{name} · {k}", v, d) for k, v, d in out]
 
 
+
+def check_cap_paint(app) -> list[tuple[str, bool, str]]:
+    """每颗有灯的键帽是否都能单独上色。
+
+    这条是为了抓一个真实 bug：layout.json 里主键区数字行和小键盘数字键同名（1x…0x），
+    Board 原先按 cap.name 存 canvas item，会被后画的小键盘覆盖，
+    结果物理键盘上 1-0 亮着、界面上那几格永远是暗的。
+    """
+    from keylight.ui.board import CAP_OFF
+    table = app.user_table
+    table.fill((255, 255, 255))                       # 全白，凡是 refresh 不到的都会留暗色
+    app.board.refresh()
+    dark = []
+    for i, cap in enumerate(app.board.caps):
+        if cap.index == 0:
+            continue                                   # 无字占位键固件没灯
+        rid = app.board._items[i]
+        if app.board.canvas.itemcget(rid, "fill").upper() == CAP_OFF.upper():
+            dark.append(cap.label or cap.name)
+    ok = not dark
+    detail = "全部键帽可单独上色" if ok else f"仍是暗的（{len(dark)} 颗）：{', '.join(dark[:12])}"
+    return [("键帽板 · 每颗键都能单独上色（数字行不与小键盘串位）", ok, detail)]
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--matrix", action="store_true", help="跑多档 tk scaling")
@@ -145,6 +168,7 @@ def main() -> int:
     print(f"平台 {sys.platform} · 主题 {app.tk.call('ttk::style', 'theme', 'use')} · tk scaling {scaling:.3f}")
     print(f"窗口 {app.winfo_width()}x{app.winfo_height()} · 屏幕 {app.winfo_screenwidth()}x{app.winfo_screenheight()}")
     results += check_window("主窗", app)
+    results += check_cap_paint(app)
 
     if args.waterfall:
         song = smf.load(str(__import__("pathlib").Path(__file__).resolve().parents[1] / "samples" / "little-star.mid"))
