@@ -34,7 +34,7 @@ class App(tk.Tk):
         self.title("狼途 T98 键灯 · Python 跨平台版")
         self.configure(bg=BG)
         self.geometry("900x412")
-        self.minsize(820, 360)
+        self.minsize(640, 400)          # 板子会等比缩放；再小顶栏会被切，所以兜个底
 
         self.device = T98Device()
         self.user_table = ColorTable()          # 用户自己点的颜色（不被跟弹覆盖）
@@ -231,7 +231,7 @@ class App(tk.Tk):
         win_w = int(min(max(880, need_w), self.winfo_screenwidth() - 40))
         win_h = int(min(max(400, need_h), self.winfo_screenheight() - 100))
         self.geometry(f"{win_w}x{win_h}")
-        self.minsize(min(820, win_w), min(win_h, 380))
+        self.minsize(min(640, win_w), min(400, win_h))
 
         self.refresh_midi(select_default=True)
 
