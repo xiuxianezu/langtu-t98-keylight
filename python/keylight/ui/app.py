@@ -220,6 +220,10 @@ class App(tk.Tk):
         status.pack(fill="x")
         self.lbl_status = ttk.Label(status, text="左键点键帽上色，右键熄灭", foreground="#999")
         self.lbl_status.pack(side="left")
+        # 配色图例常驻：跟弹时不用猜颜色含义
+        self.lbl_legend = ttk.Label(
+            status, text="跟弹：左手=绿 · 右手=红 · 按对=白 · 弹错/错过=黄", foreground="#888")
+        self.lbl_legend.pack(side="right")
 
         # 自适应窗口：按本机实测的“所需宽度/高度”撑开，任何平台都不会把右侧控件裁掉。
         # （macOS 同一套控件比 Windows 宽约 20%～25%，写死 900x412 在 Mac 上会被切）
@@ -457,7 +461,7 @@ class App(tk.Tk):
         self.follow = FollowEngine(self.song.notes, lead=1.2, wait_mode=bool(self.follow_wait.get()))
         self.follow.start(time.monotonic())
         self.btn_follow.config(text="停止跟弹")
-        self.lbl_status.config(text="跟弹中：黄=该按，绿=按对，红=错过")
+        self.lbl_status.config(text="跟弹中：左手=绿，右手=红，按对=白闪，弹错=黄闪")
 
     def stop_follow(self) -> None:
         self.follow = None
@@ -502,9 +506,10 @@ class App(tk.Tk):
             if can_listen()[0]:
                 self._try_listener()
         active: dict[int, tuple[int, int, int]] = {}
+        follow_colors: dict[int, tuple[int, int, int]] = {}
         if self.follow is not None:
             self.follow.update(now)
-            active.update(self.follow.colors(now))
+            follow_colors = self.follow.colors(now)
             if self.follow.finished:
                 self.stop_follow()
             else:
@@ -515,8 +520,10 @@ class App(tk.Tk):
                     text=f"跟弹 {cur:.1f}/{total:.1f}s · 命中 {s.hits} · 错过 {s.misses} · 误按 {s.wrong}{tail}")
         for k in [k for k, (_, until) in self.flashes.items() if until <= now]:
             self.flashes.pop(k, None)
-        for idx in self.pressed:                   # 按住的键亮白；跟弹的命中/目标色优先
+        for idx in self.pressed:                   # 按住的键亮白
             active.setdefault(idx, (255, 255, 255))
+        # 跟弹色要压在「按住白」之上：否则按错的那颗一直是白的，看不出黄闪
+        active.update(follow_colors)
         for k, (rgb, until) in self.flashes.items():
             active[k] = rgb
         self._apply_active(active)

@@ -123,10 +123,14 @@ def test_smf_and_engines() -> None:
     fe.update(0.1)
     st = fe.current
     assert st is not None and st.keys, "跟弹第一步应该有键"
-    assert fe.colors(0.2)[st.keys[0]] == (255, 190, 0), "该按的键应亮黄色"
-    assert fe.press(st.keys[0], 0.3) == "hit"
+    first = st.keys[0]
+    want = (0, 200, 90) if st.hands[first] == "L" else (230, 60, 60)
+    assert fe.colors(0.2)[first] == want, "该按的键应按左右手亮绿/红"
+    assert fe.press(first, 0.3) == "hit"
+    assert fe.colors(0.32)[first] == (255, 255, 255), "按对应白闪"
     assert fe.stats.hits == 1
     assert fe.press(15, 0.4) == "wrong"
+    assert fe.colors(0.5)[15] == (255, 200, 0), "弹错的那颗键应黄闪"
 
     ge = GameEngine(song.notes)
     ge.start(100.0)
@@ -138,9 +142,27 @@ def test_smf_and_engines() -> None:
     assert ge.counts["miss"] >= 1, "过窗没按应当记 Miss"
 
 
+def test_follow_hands() -> None:
+    """按手分色：左手（< 中央 C）绿、右手（>= 中央 C）红，不能混。"""
+    from keylight.smf import Note
+    # 同一拍里左手 C3(48) 和右手 C5(72)，应该是绿 + 红两颗
+    notes = [Note(start=0.0, dur=0.5, pitch=48), Note(start=0.0, dur=0.5, pitch=72)]
+    fe = FollowEngine(notes, wait_mode=True)
+    fe.start(0.0)
+    fe.update(0.1)
+    st = fe.current
+    assert st is not None and len(st.keys) == 2
+    col = fe.colors(0.3)
+    left = [k for k in st.keys if st.hands[k] == "L"]
+    right = [k for k in st.keys if st.hands[k] == "R"]
+    assert len(left) == 1 and len(right) == 1, f"应各有一颗，实际 左{left} 右{right}"
+    assert col[left[0]] == (0, 200, 90), "左手该亮绿"
+    assert col[right[0]] == (230, 60, 60), "右手该亮红"
+
+
 def main() -> int:
     tests = [test_protocol, test_colortable, test_layout, test_notes,
-             test_device, test_smf_and_engines]
+             test_device, test_smf_and_engines, test_follow_hands]
     for t in tests:
         t()
         print(f"✓ {t.__name__}")

@@ -1,8 +1,8 @@
 """跟弹引擎：按 .mid 时间轴点亮"下一个该按的键"，并判定对错。与 UI 无关，可单独测。
 
-判定口径（和 C# 版一致）：
-    黄 = 该按（提前 lead 秒亮起）
-    绿 = 按对        红 = 错过 / 按错
+判定口径（按手分色，方便一眼看出该用哪只手）：
+    绿 = 该按（左手，音高 < 60 中央 C）     红 = 该按（右手，音高 ≥ 60）
+    白 = 按对（闪一下）                      黄 = 弹错 / 错过（闪一下）
     两种节奏：wait_mode=True 不按对就停在当前步（学新曲）；False 按原速走，过时算错过
 """
 
@@ -14,13 +14,22 @@ from .notes import NOTE_TO_KEY
 from .smf import Note, group_steps
 
 HIT_WINDOW = 0.25          # 原速模式下，前后 250ms 内按都算这一音
-FLASH = 0.35               # 绿/红闪烁保持时间
+FLASH = 0.35               # 命中/弹错闪烁保持时间
+
+# 左右手分界线：MIDI 60 = 中央 C。低于它是左手，等于/高于它是右手。
+SPLIT_PITCH = 60
+
+COLOR_LEFT = (0, 200, 90)       # 左手该按：绿
+COLOR_RIGHT = (230, 60, 60)     # 右手该按：红
+COLOR_HIT = (255, 255, 255)     # 按对：白（和「按住就亮白」一致，看着就是打中了）
+COLOR_WRONG = (255, 200, 0)     # 弹错 / 错过：黄
 
 
 @dataclass
 class Step:
     time: float
     keys: list[int]                       # key_index 列表（同一时刻的多键）
+    hands: dict[int, str] = field(default_factory=dict)   # key_index -> "L"/"R"
     remaining: list[int] = field(default_factory=list)
 
     def __post_init__(self) -> None:
@@ -44,12 +53,14 @@ class FollowEngine:
         keys_steps = []
         for t, group in group_steps(notes):
             keys: list[int] = []
+            hands: dict[int, str] = {}
             for n in group:
                 idx = NOTE_TO_KEY[n.pitch] if 0 <= n.pitch < 128 else 0
                 if idx and idx not in keys:
                     keys.append(idx)
+                    hands[idx] = "L" if n.pitch < SPLIT_PITCH else "R"
             if keys:
-                keys_steps.append(Step(time=t, keys=keys))
+                keys_steps.append(Step(time=t, keys=keys, hands=hands))
         self.steps = keys_steps
         self.lead = lead
         self.wait_mode = wait_mode
@@ -138,22 +149,27 @@ class FollowEngine:
                         self.finished = True
                         self.running = False
             return "hit"
-        # 按到当前步之外的键
+        # 按到当前步之外的键：按错的这颗也黄闪一下，界面能指出来是哪颗按错了
         self.stats.wrong += 1
+        self._flash[key_index] = ("wrong", now + FLASH)
         return "wrong"
 
     # ---------- 给 UI ----------
     def colors(self, now: float) -> dict[int, tuple[int, int, int]]:
-        """当前该显示的颜色：黄=该按，绿=按对，红=错过/按错。"""
+        """当前该显示的颜色。
+
+        该按的键按手分色（左手绿、右手红），这样不用看谱也知道该用哪只手；
+        命中白闪、弹错/错过黄闪，闪完就消失。
+        """
         out: dict[int, tuple[int, int, int]] = {}
         if self.running:
             st = self.current
             if st is not None and self.elapsed(now) >= st.time - self.lead:
                 for k in st.remaining:
-                    out[k] = (255, 190, 0)
+                    out[k] = COLOR_LEFT if st.hands.get(k) == "L" else COLOR_RIGHT
         for k, (kind, until) in self._flash.items():
             if until > now:
-                out[k] = (0, 220, 80) if kind == "hit" else (230, 40, 40)
+                out[k] = COLOR_HIT if kind == "hit" else COLOR_WRONG
         return out
 
     def progress(self, now: float) -> tuple[float, float]:
