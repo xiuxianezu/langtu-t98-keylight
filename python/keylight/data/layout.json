@@ -130,16 +130,6 @@
   "font": 6.5
  },
  {
-  "name": "__blank",
-  "label": "",
-  "idx": 0,
-  "left": 566.0,
-  "top": 8,
-  "w": 33.5,
-  "h": 31.5,
-  "font": 7.0
- },
- {
   "name": "Del",
   "label": "DEL",
   "idx": 43,

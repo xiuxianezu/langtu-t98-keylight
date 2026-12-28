@@ -81,7 +81,7 @@ def test_colortable() -> None:
 
 def test_layout() -> None:
     caps = load_layout()
-    assert len(caps) == 99, f"键帽数应为 99，实际 {len(caps)}"
+    assert len(caps) == 98, f"键帽数应为 98（F12 与 DEL 之间那颗无字空键已删），实际 {len(caps)}"
     w, h = layout_size(caps)
     assert 700 < w < 900 and 180 < h < 260
     assert not [k for k, v in caps_by_index(caps).items() if len(v) > 1], "有重复 key_index"
