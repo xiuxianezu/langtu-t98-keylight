@@ -442,6 +442,14 @@ class App(tk.Tk):
         if self.song is None:
             messagebox.showinfo("先选曲目", "点「选 MIDI 曲目」挑一个 .mid 文件。")
             return
+        if not self.listener.is_listening:
+            # 没在监听就别假装开始了：否则用户按键盘没有任何反应，还以为是程序坏了
+            why = can_listen()[1] or "按键监听没启动（pynput 没装上？）"
+            messagebox.showwarning("按键不会被识别", why + "\n\n授权后回来再点「开始跟弹」（不用重启程序）。")
+            self.lbl_status.config(text=why)
+            if self.btn_perm is not None and not self.btn_perm.winfo_ismapped():
+                self.btn_perm.pack(side="left", padx=6)
+            return
         self.follow = FollowEngine(self.song.notes, lead=1.2, wait_mode=bool(self.follow_wait.get()))
         self.follow.start(time.monotonic())
         self.btn_follow.config(text="停止跟弹")
@@ -498,8 +506,9 @@ class App(tk.Tk):
             else:
                 cur, total = self.follow.progress(now)
                 s = self.follow.stats
+                tail = "" if self.listener.is_listening else " · ⚠ 未授权输入监控，按键不会被识别"
                 self.lbl_status.config(
-                    text=f"跟弹 {cur:.1f}/{total:.1f}s · 命中 {s.hits} · 错过 {s.misses} · 误按 {s.wrong}")
+                    text=f"跟弹 {cur:.1f}/{total:.1f}s · 命中 {s.hits} · 错过 {s.misses} · 误按 {s.wrong}{tail}")
         for k in [k for k, (_, until) in self.flashes.items() if until <= now]:
             self.flashes.pop(k, None)
         for k, (rgb, until) in self.flashes.items():
