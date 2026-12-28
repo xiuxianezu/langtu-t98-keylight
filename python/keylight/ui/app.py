@@ -16,6 +16,7 @@ from ..keys import SubprocessKeyListener, can_listen, open_permission_settings, 
 from ..midi_ports import MidiOutput, list_outputs, pick_default_output
 from ..notes import index_of_name, note_name, note_of_index, note_from_name
 from .. import smf
+from .. import store
 from .board import Board, BG
 from ..layout import layout_size
 from .waterfall import WaterfallWindow
@@ -54,9 +55,11 @@ class App(tk.Tk):
         self._lit: dict[int, tuple[int, int, int]] = {}
         self._last_status = ""
         self._perm_check_at = 0.0
+        self._save_job = None                   # 配色落盘的 after id
 
         self._build()
         self._set_icon()
+        self._restore_state()                  # 先把上次的配色读回来，避免连上就刷成全黑
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         self.after(200, self.connect_device)
         self.after(400, self._try_listener)
@@ -82,6 +85,65 @@ class App(tk.Tk):
                 self.iconbitmap(str(ico))
         except Exception:
             pass
+
+    # ================= 配色记忆 =================
+    def _restore_state(self) -> None:
+        """把上次退出时的配色/亮度搬回界面；第一次运行就铺一条彩虹，别让键盘黑着。"""
+        state = store.load()
+        colors = state.get("colors") or {}
+        filled = False
+        for key, rgb in colors.items():
+            try:
+                idx = int(key)
+                r, g, b = (int(x) for x in rgb)
+            except Exception:
+                continue
+            if 0 <= idx < len(self.user_table.data):
+                self.user_table.set_index(idx, (r, g, b))
+                filled = True
+
+        if not filled:
+            # 首次启动：每颗键按调色板轮一遍，一眼就能看出灯是通的
+            for i, cap in enumerate(self.board.caps):
+                if cap.index:
+                    self.user_table.set_index(cap.index, PALETTE[i % len(PALETTE)])
+
+        bright = state.get("brightness")
+        if isinstance(bright, int):
+            self.var_bright.set(bright)
+            self.lbl_bright.config(text=f"{int(bright)}%")
+
+        hexcol = state.get("color")
+        if isinstance(hexcol, str) and len(hexcol) == 7 and hexcol.startswith("#"):
+            try:
+                self.set_color((int(hexcol[1:3], 16), int(hexcol[3:5], 16), int(hexcol[5:7], 16)))
+            except Exception:
+                pass
+        self.board.refresh()
+
+    def _remember(self) -> None:
+        """攒一下再写盘：拖亮度会连发很多次，没必要每次都落盘。"""
+        if getattr(self, "_save_job", None):
+            try:
+                self.after_cancel(self._save_job)
+            except Exception:
+                pass
+        self._save_job = self.after(400, self._save_now)
+
+    def _save_now(self) -> None:
+        self._save_job = None
+        colors = {}
+        table = self.user_table
+        for idx in range(len(table.data) // 3):     # data 是扁平 RGB 字节数组
+            r, g, b = table.get_index(idx)
+            if r or g or b:                          # 全黑的键不存，文件小
+                colors[str(idx)] = [r, g, b]
+        cr, cg, cb = self.cur_color
+        store.save({
+            "colors": colors,
+            "brightness": int(self.var_bright.get()),
+            "color": "#%02X%02X%02X" % (cr, cg, cb),
+        })
 
     def _build(self) -> None:
         # 五条工具行：每行都短，macOS（aqua 主题 + AppleSystemUIFont，控件更宽更高）也不会挤到换行裁切
@@ -197,6 +259,7 @@ class App(tk.Tk):
         self._copy_user_to_device()
         self.device.flush()
         self.board.refresh()
+        self._remember()
 
     def _copy_user_to_device(self) -> None:
         self.device.table.data[:] = self.user_table.data
@@ -206,6 +269,7 @@ class App(tk.Tk):
     def set_color(self, rgb: tuple[int, int, int]) -> None:
         self.cur_color = rgb
         self.swatch.config(bg="#%02X%02X%02X" % rgb)
+        self._remember()
 
     def pick_color(self) -> None:
         rgb, _ = colorchooser.askcolor(color="#%02X%02X%02X" % self.cur_color, title="选颜色")
@@ -239,6 +303,7 @@ class App(tk.Tk):
         if self.follow is None and idx not in self._lit:
             self.device.table.set_index(idx, self.user_table.get_index(idx))
             self.device.flush_dirty()
+        self._remember()
 
     def all_off(self) -> None:
         self.user_table.clear()
@@ -257,6 +322,7 @@ class App(tk.Tk):
         if self.follow is None:
             self.device.table.dirty = set(range(6))
             self.device.flush_dirty()
+        self._remember()
 
     def _flash(self, idx: int, rgb: tuple[int, int, int], seconds: float = 0.25) -> None:
         self.flashes[idx] = (rgb, time.monotonic() + seconds)
@@ -458,9 +524,12 @@ class App(tk.Tk):
     # ================= 退出 =================
     def on_close(self) -> None:
         try:
+            self._save_now()                    # 退出前把配色落盘
+        except Exception:
+            pass
+        try:
             self.listener.stop()
-            self.device.clear_all()
-            self.device.flush()
+            # 不再 clear_all()：关软件不等于把灯关掉，键盘保持你调好的样子
             self.device.close()
             self.midi_out.all_notes_off()
             self.midi_out.close()
