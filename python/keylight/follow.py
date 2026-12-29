@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .notes import NOTE_TO_KEY
+from .notes import key_of_note
 from .smf import Note, group_steps
 
 HIT_WINDOW = 0.25          # 原速模式下，前后 250ms 内按都算这一音
@@ -55,7 +55,7 @@ class FollowEngine:
             keys: list[int] = []
             hands: dict[int, str] = {}
             for n in group:
-                idx = NOTE_TO_KEY[n.pitch] if 0 <= n.pitch < 128 else 0
+                idx = key_of_note(n.pitch)      # 走可编辑的关联表：用户在「映射设置」里改完，跟弹立刻照新表走
                 if idx and idx not in keys:
                     keys.append(idx)
                     hands[idx] = "L" if n.pitch < SPLIT_PITCH else "R"

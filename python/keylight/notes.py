@@ -48,7 +48,17 @@ KEY_NAMES: list[str] = [
     "0", ".",
 ]
 
-KEY_TO_NOTE: dict[int, int] = {idx: note for note, idx in enumerate(NOTE_TO_KEY) if idx}
+# ------- 可编辑的「键位 ↔ 音高」关联表 -------
+# NOTE_TO_KEY 是出厂默认表（只读，恢复默认时用）；真正生效的是下面这两张可变表，
+# 用户在「映射设置」窗口里改的就是它们：一个音只绑一颗键、一颗键只绑一个音（互相锁定）。
+DEFAULT_BINDINGS: dict[int, int] = {n: i for n, i in enumerate(NOTE_TO_KEY) if i}
+_bind: dict[int, int] = dict(DEFAULT_BINDINGS)       # 音高 -> key_index
+_key2note: dict[int, int] = {i: n for n, i in _bind.items()}
+_locked: set[int] = set()                            # 被锁定的音高：不经解锁改不了
+
+# 老代码直接读这个 dict，保留它指向同一份内容的“只读习惯用法”；
+# 真正判断请用 note_of_index() / key_of_note()（它们走可编辑表）
+KEY_TO_NOTE: dict[int, int] = _key2note
 
 # 左右修饰键在键盘上是两颗不同的键（key_index 不同），名字必须分开：
 # 之前把 RShift/Alt2/Ctrl2 都折叠成左边的名字，按右 Shift 会点亮左边那颗（用户实测报的 bug）。
@@ -70,11 +80,141 @@ def key_name_of_index(idx: int) -> str:
 
 
 def note_of_index(idx: int) -> int:
-    return KEY_TO_NOTE.get(idx, 0)
+    """键位 -> 音高（走可编辑关联表，0 表示这颗键没绑音）。"""
+    return _key2note.get(idx, 0)
 
 
 def key_of_note(note: int) -> int:
-    return NOTE_TO_KEY[note] if 0 <= note < 128 else 0
+    """音高 -> 键位（走可编辑关联表，0 表示这个音没绑键）。"""
+    return _bind.get(note, 0)
+
+
+# ================= 「键位 ↔ 音高」关联表的管理接口 =================
+# 主窗「映射设置」窗口就调这几个函数：改一处，键帽板和 88 键条两边同时生效。
+# 规则：一对一。一个音只能绑一颗键，一颗键也只能绑一个音；绑定是「互相锁定」的。
+
+def bindings() -> dict[int, int]:
+    """当前生效的关联表：{音高: key_index}（返回副本，外面改不动内部）。"""
+    return dict(_bind)
+
+
+def locked_notes() -> set[int]:
+    """被锁定的音高集合。"""
+    return set(_locked)
+
+
+def is_locked(note: int) -> bool:
+    return note in _locked
+
+
+def set_binding(note: int, idx: int) -> tuple[bool, str]:
+    """把音高 note 绑到键位 idx。返回 (是否成功, 给人看的说明)。
+
+    互锁规则：
+    - 音被锁定 → 拒绝（要先解锁）；
+    - 这颗键当前绑的另一个音若被锁定 → 拒绝；
+    - 否则那颗键原来绑的音自动解绑（一对一，不会两颗键抢一个音）。
+    """
+    if not (0 <= note < 128):
+        return False, f"音高 {note} 超出范围"
+    if not idx or not key_name_of_index(idx):
+        return False, "没有选到可用的键位"
+    if note in _locked:
+        return False, f"{note_name(note)} 已锁定，先解锁再改"
+    old_note = _key2note.get(idx, 0)
+    if old_note and old_note in _locked:
+        return False, f"键位 {key_name_of_index(idx)} 已锁定给 {note_name(old_note)}，不能抢占"
+    if old_note == note:
+        return True, f"{note_name(note)} 本来就绑在 {key_name_of_index(idx)}，没有改动"
+    if old_note:
+        _bind.pop(old_note, None)          # 一对一：老音让位
+    prev = _bind.get(note, 0)              # 这个音原先在别的键上？
+    if prev:
+        _key2note.pop(prev, None)
+    _bind[note] = idx
+    _key2note[idx] = note
+    extra = f"（{note_name(old_note)} 已自动解绑）" if old_note else ""
+    return True, f"{note_name(note)} → {key_name_of_index(idx)}{extra}"
+
+
+def clear_binding(note: int) -> tuple[bool, str]:
+    """解除某个音的绑定（先查锁）。"""
+    if note in _locked:
+        return False, f"{note_name(note)} 已锁定，先解锁再解除"
+    idx = _bind.pop(note, 0)
+    if not idx:
+        return False, f"{note_name(note)} 本来就没绑键"
+    _key2note.pop(idx, None)
+    return True, f"{note_name(note)} 与 {key_name_of_index(idx)} 已解除"
+
+
+def set_lock(note: int, on: bool) -> tuple[bool, str]:
+    """锁定 / 解锁一个音键对。锁上之后两边都不能被改或被抢占。"""
+    if on:
+        if not _bind.get(note):
+            return False, f"{note_name(note)} 还没绑键，先关联再锁"
+        _locked.add(note)
+        return True, f"{note_name(note)} 已锁定"
+    _locked.discard(note)
+    return True, f"{note_name(note)} 已解锁"
+
+
+def lock_all(on: bool) -> int:
+    """全部锁定 / 全部解锁，返回改动条数。"""
+    if on:
+        _locked.update(n for n, i in _bind.items() if i)
+    else:
+        _locked.clear()
+    return len(_locked)
+
+
+def reset_bindings(keep_locks: bool = False) -> int:
+    """恢复出厂默认表（35 个音）；默认把锁一起清掉，否则默认表里的音还会被锁着。"""
+    global _bind, _key2note
+    _bind = dict(DEFAULT_BINDINGS)
+    _key2note = {i: n for n, i in _bind.items()}
+    KEY_TO_NOTE.clear()
+    KEY_TO_NOTE.update(_key2note)
+    if not keep_locks:
+        _locked.clear()
+    return len(_bind)
+
+
+def apply_saved(data: object) -> int:
+    """从存档（bindings.json）恢复关联表与锁；坏数据就保持默认，不抛错。"""
+    n = reset_bindings()
+    if not isinstance(data, dict):
+        return n
+    raw_map = data.get("map")
+    if isinstance(raw_map, dict):
+        _bind.clear()
+        _key2note.clear()
+        for k, v in raw_map.items():
+            try:
+                note, idx = int(k), int(v)
+            except Exception:
+                continue
+            if 0 <= note < 128 and idx > 0 and key_name_of_index(idx):
+                _bind[note] = idx
+                _key2note[idx] = note
+        KEY_TO_NOTE.clear()
+        KEY_TO_NOTE.update(_key2note)
+    raw_lock = data.get("locked")
+    if isinstance(raw_lock, list):
+        for k in raw_lock:
+            try:
+                _locked.add(int(k))
+            except Exception:
+                continue
+    return len(_bind)
+
+
+def export_saved() -> dict:
+    """导出成可写 JSON 的结构：{"map": {"60": 66, ...}, "locked": [60, ...]}。"""
+    return {
+        "map": {str(n): i for n, i in sorted(_bind.items())},
+        "locked": sorted(_locked),
+    }
 
 
 _NOTE_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")

@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 
 FILENAME = "state.json"
+BINDINGS = "bindings.json"      # 「键位 ↔ 88 键」关联表单独存一份，配色坏了也不影响映射
 
 
 def state_path() -> Path:
@@ -22,27 +23,46 @@ def state_path() -> Path:
     return base / FILENAME
 
 
-def load() -> dict:
-    """读上次的配色；文件不存在或坏了都返回空 dict，不影响启动。"""
-    path = state_path()
+def bindings_path() -> Path:
+    return state_path().with_name(BINDINGS)
+
+
+def _load_json(path: Path) -> dict:
     try:
         with path.open("r", encoding="utf-8") as f:
             data = json.load(f)
-        if not isinstance(data, dict):
-            return {}
-        return data
+        return data if isinstance(data, dict) else {}
     except Exception:
         return {}
 
 
-def save(state: dict) -> None:
-    """写回配色；写失败只忽略，不弹错误（磁盘权限之类的问题不该挡住点灯）。"""
-    path = state_path()
+def _save_json(path: Path, state: dict) -> bool:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")
         with tmp.open("w", encoding="utf-8") as f:
-            json.dump(state, f, ensure_ascii=False)
+            json.dump(state, f, ensure_ascii=False, indent=1)
         tmp.replace(path)
+        return True
     except Exception:
-        pass
+        return False
+
+
+def load_bindings() -> dict:
+    """读关联表存档；没有或坏了都返回空 dict（调用方就保持出厂表）。"""
+    return _load_json(bindings_path())
+
+
+def save_bindings(data: dict) -> bool:
+    """写关联表；写失败返回 False（调用方提示一下，不弹异常）。"""
+    return _save_json(bindings_path(), data)
+
+
+def load() -> dict:
+    """读上次的配色；文件不存在或坏了都返回空 dict，不影响启动。"""
+    return _load_json(state_path())
+
+
+def save(state: dict) -> None:
+    """写回配色；写失败只忽略，不弹错误（磁盘权限之类的问题不该挡住点灯）。"""
+    _save_json(state_path(), state)

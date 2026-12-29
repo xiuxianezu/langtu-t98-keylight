@@ -213,10 +213,47 @@ def test_piano_geometry() -> None:
             assert prev.x < r.x < prev.right, f"黑键 {r.pitch} 应压在前一个白键的右缝上"
 
 
+def test_binding_map() -> None:
+    """键位 ↔ 88 键关联表：一对一、可锁定、能存档往返，出厂 35 个音。"""
+    from keylight import notes
+
+    notes.reset_bindings()
+    assert len(notes.bindings()) == 35, f"出厂表应是 35 个音，实际 {len(notes.bindings())}"
+    assert notes.key_of_note(60) == 66 and notes.note_of_index(66) == 60, "默认 K 应是中央 C"
+
+    ok, msg = notes.set_binding(21, 30)          # A0 默认没键，绑到空闲键位 30
+    assert ok, msg
+    assert notes.key_of_note(21) == 30 and notes.note_of_index(30) == 21
+
+    ok, msg = notes.set_binding(22, 30)          # 同一颗键被另一个音抢：原来的音必须自动让位
+    assert ok, msg
+    assert notes.key_of_note(21) == 0, "一对一：老音应被自动解绑"
+    assert notes.note_of_index(30) == 22
+
+    assert notes.set_lock(22, True)[0]
+    assert not notes.set_binding(23, 30)[0], "键位锁给 22 后，别的音不该抢走"
+    assert not notes.clear_binding(22)[0], "锁定的音不该能直接解除"
+    assert not notes.set_binding(22, 44)[0], "锁定的音不该能换键"
+
+    notes.lock_all(False)
+    assert notes.clear_binding(22)[0] and notes.note_of_index(30) == 0
+
+    notes.set_binding(60, 70)                    # C4 从 K 换到 4
+    notes.set_lock(60, True)
+    saved = notes.export_saved()
+    notes.reset_bindings()
+    assert notes.key_of_note(60) == 66, "恢复默认后 C4 应回 K"
+    notes.apply_saved(saved)
+    assert notes.key_of_note(60) == 70 and notes.is_locked(60), "存档往返要连锁一起还原"
+
+    notes.reset_bindings()                       # 收尾：别把自检用的表留给界面
+    assert len(notes.bindings()) == 35 and not notes.locked_notes()
+
+
 def main() -> int:
     tests = [test_protocol, test_colortable, test_layout, test_notes,
              test_device, test_smf_and_engines, test_follow_hands, test_midi_effects,
-             test_piano_geometry]
+             test_piano_geometry, test_binding_map]
     for t in tests:
         t()
         print(f"✓ {t.__name__}")

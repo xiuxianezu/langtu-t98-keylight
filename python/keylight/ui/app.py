@@ -17,6 +17,7 @@ from ..keys import (SubprocessKeyListener, can_listen, open_permission_settings,
                     platform_hint, request_listen_access)
 from ..midi_ports import MidiOutput, list_outputs, pick_default_output
 from ..notes import index_of_name, key_of_note, note_name, note_of_index, note_from_name
+from .. import notes
 from .. import smf
 from .. import store
 from .board import Board, BG
@@ -24,6 +25,7 @@ from .piano import Piano
 from ..layout import layout_size
 from .waterfall import WaterfallWindow
 from .testkeys import KeyTestWindow
+from .bindmap import BindMapWindow
 
 TICK_MS = 33
 VIBRATO_HZ = 5.5          # 揉音（颤音）频率：每秒摆 5.5 次，听着像人手的揉弦
@@ -69,6 +71,7 @@ class App(tk.Tk):
         self._perm_check_at = 0.0
         self._save_job = None                   # 配色落盘的 after id
 
+        notes.apply_saved(store.load_bindings())   # 先把「键位 ↔ 88 键」关联表读回来
         self._build()
         self._set_icon()
         self._restore_state()                  # 先把上次的配色读回来，避免连上就刷成全黑
@@ -227,6 +230,7 @@ class App(tk.Tk):
         ttk.Checkbutton(bar4, text="等待型", variable=self.follow_wait).pack(side="left", padx=4)
         ttk.Button(bar4, text="瀑布流", width=7, command=self.open_waterfall).pack(side="left", padx=4)
         ttk.Button(bar4, text="测试按键", width=8, command=self.open_test).pack(side="left", padx=4)
+        ttk.Button(bar4, text="映射设置", width=8, command=self.open_bindmap).pack(side="left", padx=4)
         self.lbl_song = ttk.Label(bar4, text="未选曲目", foreground="#888", anchor="w")
         self.lbl_song.pack(side="left", padx=6, fill="x", expand=True)
 
@@ -259,6 +263,7 @@ class App(tk.Tk):
         # （macOS 同一套控件比 Windows 宽约 20%～25%，写死 900x412 在 Mac 上会被切）
         self.update_idletasks()
         rows = (bar1, bar2, bar3, bar_eff, bar4, status)
+        self._rows = rows                        # 「授权输入监控」按钮是后来才 pack 的，需要重算宽度
         need_w = max(w.winfo_reqwidth() for w in rows) + 16
         board_w, board_h = layout_size(self.board.caps)
         need_h = sum(w.winfo_reqheight() for w in rows) + board_h + 26 + 116   # 116 = 88 键条
@@ -268,6 +273,17 @@ class App(tk.Tk):
         self.minsize(min(640, win_w), min(520, win_h))
 
         self.refresh_midi(select_default=True)
+
+    def _fit_width(self) -> None:
+        """按当前控件实宽把窗口撑到够用（后来才 pack 的按钮不会被挤掉/裁掉）。"""
+        try:
+            self.update_idletasks()
+            need = max(w.winfo_reqwidth() for w in self._rows) + 16
+        except Exception:
+            return
+        if need > self.winfo_width():
+            w = int(min(need, self.winfo_screenwidth() - 40))
+            self.geometry(f"{w}x{self.winfo_height()}")
 
     # ================= 设备 =================
     def connect_device(self) -> None:
@@ -379,6 +395,7 @@ class App(tk.Tk):
             self.lbl_status.config(text=why)
             if self.btn_perm is not None and not self.btn_perm.winfo_ismapped():
                 self.btn_perm.pack(side="left", padx=6)
+                self._fit_width()               # 多一个按钮就撑宽窗口，别让它把右边的字挤掉
             return
         if self.btn_perm is not None and self.btn_perm.winfo_ismapped():
             self.btn_perm.pack_forget()
@@ -411,6 +428,17 @@ class App(tk.Tk):
     def on_key_press(self, idx: int) -> None:
         # 按下就亮：不点亮的话「按了没反应」——界面和键盘上都看不出你按了哪个键
         self.pressed.add(idx)
+        cb = getattr(self, "_bind_capture", None)
+        if cb is not None:                  # 映射窗口正在等一颗实物键
+            cancel = getattr(self, "_bind_capture_cancel", None)
+            self._bind_capture = None
+            self._bind_capture_cancel = None
+            if idx == index_of_name("Esc"):      # 按 Esc 当取消，别把 Esc 绑上去
+                if cancel:
+                    cancel()
+            else:
+                cb(idx)
+            return
         note = note_of_index(idx)
         if self.key_midi.get() and self.midi_out.is_open and note:
             self.midi_out.note_on(note, 100)
@@ -564,6 +592,7 @@ class App(tk.Tk):
             self.lbl_status.config(text=why)
             if self.btn_perm is not None and not self.btn_perm.winfo_ismapped():
                 self.btn_perm.pack(side="left", padx=6)
+                self._fit_width()               # 多一个按钮就撑宽窗口，别让它把右边的字挤掉
             return
         self.follow = FollowEngine(self.song.notes, lead=1.2, wait_mode=bool(self.follow_wait.get()))
         self.follow.start(time.monotonic())
@@ -593,6 +622,39 @@ class App(tk.Tk):
             win.focus_force()
             return
         self._test_win = KeyTestWindow(self)
+
+    # ================= 键位 ↔ 88 键 映射 =================
+    def open_bindmap(self) -> None:
+        """打开映射管理窗口（同一个窗口只开一个，重复点就提到前面）。"""
+        win = getattr(self, "_bind_win", None)
+        if win is not None and win.winfo_exists():
+            win.lift()
+            win.focus_force()
+            return
+        self._bind_win = BindMapWindow(self)
+
+    def flash_key(self, idx: int, rgb: tuple[int, int, int], seconds: float = 0.6) -> None:
+        """让某颗键（以及它在钢琴上对应的音）闪一下：映射窗口「互看」用。"""
+        self._flash(idx, rgb, seconds)
+
+    def on_bindings_changed(self) -> None:
+        """关联表被改了：钢琴条按新表重画，键帽板也刷一遍，状态栏说一句。"""
+        try:
+            self.piano._redraw()
+        except Exception:
+            pass
+        self.board.refresh()
+        n = len(notes.bindings())
+        self.lbl_status.config(text=f"关联表已更新：{n} 个音绑在实体键上（自动保存）")
+
+    def start_bind_capture(self, on_key, on_cancel=None) -> None:
+        """等下一次物理按键：按下哪颗键就把回调交出去（Esc 视作取消）。"""
+        self._bind_capture = on_key
+        self._bind_capture_cancel = on_cancel
+
+    def cancel_bind_capture(self) -> None:
+        self._bind_capture = None
+        self._bind_capture_cancel = None
 
     def open_waterfall(self) -> None:
         if self.song is None:
