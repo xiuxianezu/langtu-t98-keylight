@@ -71,7 +71,10 @@ class App(tk.Tk):
         self._perm_check_at = 0.0
         self._save_job = None                   # 配色落盘的 after id
 
-        notes.apply_saved(store.load_bindings())   # 先把「键位 ↔ 88 键」关联表读回来
+        saved = store.load_bindings()
+        notes.apply_saved(saved)                  # 先把「键位 ↔ 88 键」关联表读回来
+        if notes.first_run_fill(saved):            # 第一次运行：直接铺满，保证每颗键都发声
+            store.save_bindings(notes.export_saved())
         self._build()
         self._set_icon()
         self._restore_state()                  # 先把上次的配色读回来，避免连上就刷成全黑

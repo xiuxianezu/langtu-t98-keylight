@@ -220,6 +220,22 @@ def spread_all(start_note: int = 21) -> tuple[int, int]:
     return len(_key2note), max(_bind) if _bind else 0
 
 
+def first_run_fill(stored: object) -> "tuple[int, int] | None":
+    """第一次运行（存档里还没有「键位↔音高」表）时，直接把 98 颗键铺满。
+
+    为什么要在启动时做：出厂表只有 35 个白键音，98 颗键里 63 颗按下去只亮灯不出声，
+    用户第一次打开就会判定"一半按键没有 MIDI"（实测反馈）。而「全部铺满」按钮藏在校验窗口里，
+    多数人根本不会去点。所以第一次启动就自动铺满并落盘，之后就一直按这张表走。
+
+    已经有表（包括用户自己「恢复默认」得到的 35 音白键表）就返回 None，绝不覆盖用户的选择。
+
+    返回 (绑上的键数, 最高音)；不需要动手时返回 None。
+    """
+    if isinstance(stored, dict) and stored.get("map"):
+        return None                     # 有用户表：什么都不动
+    return spread_all()
+
+
 def apply_saved(data: object) -> int:
     """从存档（bindings.json）恢复关联表与锁；坏数据就保持默认，不抛错。"""
     n = reset_bindings()

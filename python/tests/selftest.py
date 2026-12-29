@@ -350,12 +350,37 @@ def test_spread_all() -> None:
     notes.reset_bindings()
 
 
+def test_first_run_fill() -> None:
+    """第一次运行（没有存档表）要自动铺满；已经有表时一颗键都不许动。"""
+    from keylight import notes
+
+    # 1) 完全没有存档：自动铺满，98 颗键都有音
+    notes.reset_bindings()
+    res = notes.first_run_fill({})
+    assert res is not None, "空存档时应该自动铺满"
+    n, top = res
+    assert n == 98 and top > 108, f"应该 98 颗全有音，实际 {n}"
+
+    # 2) 存档损坏、读成 None：也算第一次运行，仍要能铺满
+    notes.reset_bindings()
+    assert notes.first_run_fill(None) is not None, "存档坏了也应该照铺满"
+
+    # 3) 用户自己「恢复默认」出来的 35 音白键表：不能再被自动铺满覆盖
+    notes.reset_bindings()
+    table = notes.export_saved()
+    assert len(table["map"]) == 35
+    notes.reset_bindings()
+    assert notes.first_run_fill(table) is None, "已有用户表时不许自动改"
+    assert len(notes.bindings()) == 35, "已有用户表应保持 35 个音"
+    notes.reset_bindings()
+
+
 def main() -> int:
     tests = [test_protocol, test_colortable, test_layout, test_notes,
              test_device, test_smf_and_engines, test_follow_hands, test_midi_effects,
              test_piano_geometry, test_binding_map, test_waterfall_hands,
              test_bindings_roundtrip, test_single_instance, test_keyworker_cmd,
-             test_spread_all]
+             test_spread_all, test_first_run_fill]
     for t in tests:
         t()
         print(f"✓ {t.__name__}")
