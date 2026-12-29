@@ -56,7 +56,7 @@ namespace KeyLightGui
                     while (pos < end)
                     {
                         byte b = bytes[pos++];
-                        delta = (delta << 7) | (b & 0x7F);
+                        delta = (delta << 7) | (uint)(b & 0x7F);   // 右侧显式转无符号，避免 CS0675 符号扩展
                         if ((b & 0x80) == 0) break;
                     }
                     tick += delta;

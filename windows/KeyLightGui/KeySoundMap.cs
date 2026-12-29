@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
 
 namespace KeyLightGui
 {
@@ -11,6 +13,10 @@ namespace KeyLightGui
     {
         /// <summary>key_index → MIDI note（表里没有的键 = 不发声）。</summary>
         public static readonly Dictionary<int, int> KeyToNote = Build();
+
+        /// <summary>用户点过「全部铺满」后存的文件（下次启动照它走）。</summary>
+        static string SavePath => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".keylight", "bindings-csharp.txt");
 
         static Dictionary<int, int> Build()
         {
@@ -35,12 +41,148 @@ namespace KeyLightGui
             };
             for (int i = 0; i < extra.Length; i += 2) d[extra[i]] = extra[i + 1];
 
+            // 3) 第一次运行（还没有存档）：直接铺满，别让用户再去点按钮。
+            //    原因：出厂这张表只有 50 颗键有音，另外 48 颗（F 排、数字行、方向键……）
+            //    按下去只亮不响，用户报的就是"一半按键没声音"。
+            if (LoadSaved(d)) return d;
+
+            try
+            {
+                SpreadInto(d);
+                // 顺手落盘，下次启动照这张表走
+                Directory.CreateDirectory(Path.GetDirectoryName(SavePath));
+                var sb = new System.Text.StringBuilder();
+                sb.AppendLine("# 狼途 T98 · C# 版 键位→音高 映射（一颗键一个音，首次运行自动铺满）");
+                foreach (var kv in d) sb.AppendLine($"{kv.Key}={kv.Value}");
+                File.WriteAllText(SavePath, sb.ToString());
+            }
+            catch (Exception ex)
+            {
+                // 存不下去也不影响本次发声；留个痕迹方便排查
+                try
+                {
+                    File.WriteAllText(Path.Combine(Path.GetDirectoryName(SavePath), "csharp-build-error.txt"), ex.ToString());
+                }
+                catch { }
+            }
             return d;
+        }
+
+        /// <summary>
+        /// 把 d 里的键全部铺成从 startNote 起的连续半音（每颗键都有音、且不重复）。
+        /// 返回 (键数, 最高音)。首次运行和「全部铺满」按钮共用这一份逻辑。
+        /// </summary>
+        static (int keys, int top) SpreadInto(Dictionary<int, int> d, int startNote = 21)
+        {
+            d.Clear();
+            int note = startNote;
+            foreach (int idx in KeysInBoardOrder())
+            {
+                if (note > 127) break;
+                d[idx] = note++;
+            }
+            int top = 0;
+            foreach (var kv in d) if (kv.Value > top) top = kv.Value;
+            return (d.Count, top);
+        }
+
+        /// <summary>读回用户上次「全部铺满」的结果；返回是否读到了存档。</summary>
+        static bool LoadSaved(Dictionary<int, int> d)
+        {
+            try
+            {
+                string p = SavePath;
+                if (!File.Exists(p)) return false;
+                var loaded = new Dictionary<int, int>();
+                foreach (var line in File.ReadAllLines(p))
+                {
+                    var s = line.Trim();
+                    if (s.Length == 0 || s[0] == '#') continue;
+                    int eq = s.IndexOf('=');
+                    if (eq <= 0) continue;
+                    if (int.TryParse(s.Substring(0, eq), out int idx) &&
+                        int.TryParse(s.Substring(eq + 1), out int note) &&
+                        idx > 0 && note >= 0 && note < 128)
+                        loaded[idx] = note;
+                }
+                if (loaded.Count > 0) { d.Clear(); foreach (var kv in loaded) d[kv.Key] = kv.Value; return true; }
+                return false;
+            }
+            catch { /* 存档坏了就用出厂表，不影响点亮 */ return false; }
+        }
+
+        /// <summary>把当前映射写盘（「全部铺满」后调用，换机器/重启都还在）。</summary>
+        public static bool Save()
+        {
+            try
+            {
+                string p = SavePath;
+                Directory.CreateDirectory(Path.GetDirectoryName(p));
+                var sb = new System.Text.StringBuilder();
+                sb.AppendLine("# 狼途 T98 · C# 版 键位→音高 映射（一颗键一个音）");
+                foreach (var kv in KeyToNote) sb.AppendLine($"{kv.Key}={kv.Value}");
+                File.WriteAllText(p, sb.ToString());
+                return true;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>界面上真实存在的 98 颗键，按"行自下而上、行内左→右"排好。</summary>
+        public static List<int> KeysInBoardOrder()
+        {
+            var rows = new List<(int idx, int packet, int slot)>();
+            foreach (var kv in KeyMap.Pos)
+                rows.Add((kv.Value.Packet * 18 + kv.Value.Slot + 1, kv.Value.Packet, kv.Value.Slot));
+            // 包号大的在下面（0 是最上面那排），槽号大的在左边
+            rows.Sort((a, b) => a.packet != b.packet ? b.packet.CompareTo(a.packet) : b.slot.CompareTo(a.slot));
+
+            var list = new List<int>();
+            var seen = new HashSet<int>();
+            foreach (var r in rows)
+                if (seen.Add(r.idx)) list.Add(r.idx);
+            return list;
+        }
+
+        /// <summary>
+        /// 全部铺满：98 颗键从 A0 起逐个半音，保证每颗键按下去都有音。
+        /// 为什么需要：出厂表只覆盖 50 颗键，剩下 48 颗（F 排、数字行、方向键…）按下去只亮灯不出声。
+        /// </summary>
+        public static (int keys, int top) SpreadAll(int startNote = 21)
+        {
+            return SpreadInto(KeyToNote, startNote);
         }
 
         /// <summary>该键有没有音；没有返回 -1。</summary>
         public static int NoteOf(int keyIndex) =>
             KeyToNote.TryGetValue(keyIndex, out var n) ? n : -1;
+
+        /// <summary>
+        /// 发声时的可听下限：E2 = 40（约 82Hz）。
+        /// 低于它的音（A0–D#2，27–39Hz）在笔记本扬声器上基本放不出来，
+        /// GM 音色（尤其尼龙吉他）也没有这么低的采样，按下去就像"没发声"。
+        /// </summary>
+        public const int AudibleLow = 40;
+
+        /// <summary>
+        /// 把过低的音按八度折上来，保证按下去真能听见。只改"发声音高"，不动映射表，
+        /// 键位/跟弹/瀑布流的对应关系都不变（高音 7kHz 是听得见的，不动）。
+        /// 实测问题：方向键拿到 E1/F1/F#1（41–46Hz），用户听到的就是"方向键没声"。
+        /// </summary>
+        public static int AudiblePitch(int note)
+        {
+            if (note < 0) return note;
+            while (note < AudibleLow && note + 12 <= 127) note += 12;
+            return note;
+        }
+
+        /// <summary>按音高从低到高排出全部有音的键：(key_index, note)。「全部发声测试」照这个顺序弹。</summary>
+        public static List<(int idx, int note)> InNoteOrder()
+        {
+            var list = new List<(int, int)>();
+            foreach (var kv in KeyToNote) list.Add((kv.Key, kv.Value));
+            list.Sort((a, b) => a.Item2 != b.Item2 ? a.Item2.CompareTo(b.Item2) : a.Item1.CompareTo(b.Item1));
+            return list;
+        }
 
         /// <summary>
         /// 同一音高可能对应多个物理键（A 与 , 同音）；跟弹判定统一折算到 NoteKeyMap 里的"主键"。

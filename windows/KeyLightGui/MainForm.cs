@@ -42,10 +42,79 @@ namespace KeyLightGui
             InitializeComponent();
             KeyPreview = true;
 
+            // 启动即初始化键音表：第一次运行时会在这一步自动"全部铺满"并落盘，
+            // 否则这张表要等到第一次按键才建，用户会觉得"一半键没声、还没存档"。
+            try { int _n = KeySoundMap.KeyToNote.Count; } catch { }
+
             follow.NoteOnRequest += (n, v) => synth.NoteOn(n, v);
             follow.NoteOffRequest += n => synth.NoteOff(n);
             follow.ItemHit += it => { if (!string.IsNullOrEmpty(it.KeyName)) FlashStatus($"  按对：{it.KeyName}"); };
             follow.ItemMiss += it => { if (!string.IsNullOrEmpty(it.KeyName)) FlashStatus($"  错过：{it.KeyName}"); };
+
+            AddSoundTestButton();       // 侧栏底部追加「全部发声测试」入口（按现有控件实际位置算，不改 Designer）
+        }
+
+        // ── 全部发声测试：灯亮不等于有声，逐颗听一遍才靠谱 ──
+        void AddSoundTestButton()
+        {
+            // 放在「MIDI 跟弹练习」面板右下角的空白区（右侧那块黄字提示下面是空的），
+            // 用 Anchor 跟着面板走；不改 Designer，避免动到 108 个键帽的布局。
+            var btn = new Button
+            {
+                Text = "▶ 全部发声测试（逐键核对 MIDI）",
+                Width = 250,
+                Height = 32,
+                Left = Math.Max(0, panelFollow.ClientSize.Width - 250 - 8),
+                Top = Math.Max(0, panelFollow.ClientSize.Height - 32 - 8),
+                Anchor = AnchorStyles.Right | AnchorStyles.Bottom,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(30, 96, 140),
+                ForeColor = Color.White,
+            };
+            btn.FlatAppearance.BorderColor = Color.FromArgb(80, 170, 220);
+            btn.Click += (s, e) => OpenSoundTest();
+            panelFollow.Controls.Add(btn);
+            btn.BringToFront();
+        }
+
+        void OpenSoundTest()
+        {
+            if (!kbdMidi.IsOpen)
+            {
+                lblStatus.Text = "  MIDI 输出没开：先在下面「MIDI 输出」选一个端口（例如 Microsoft GS Wavetable Synth）";
+                return;
+            }
+            var snapshot = SnapshotColors();                       // 先记住用户当前配色
+            var form = new SoundTestForm(kbdMidi, ApplyColor, () => RestoreColors(snapshot));
+            form.Show(this);
+        }
+
+        // 把 98 颗键当前的灯色都记下来（测试结束原样还回去，不能把用户的配色刷黑）
+        List<(int idx, Color color)> SnapshotColors()
+        {
+            var list = new List<(int, Color)>();
+            var seen = new HashSet<int>();
+            foreach (Control ctl in panelKeys.Controls)
+            {
+                if (!(ctl is Button b) || !(b.Tag is int idx) || idx <= 0) continue;
+                if (!seen.Add(idx)) continue;
+                var (packet, slot) = SlotOf(idx);
+                var (r, g, bl) = dev.GetSlot(packet, slot);
+                list.Add((idx, Color.FromArgb(r, g, bl)));
+            }
+            return list;
+        }
+
+        void RestoreColors(List<(int idx, Color color)> snapshot)
+        {
+            if (snapshot == null) return;
+            foreach (var (idx, color) in snapshot)
+            {
+                var (packet, slot) = SlotOf(idx);
+                dev.SetSlot(packet, slot, color.R, color.G, color.B);
+            }
+            try { dev.Flush(); } catch { }
+            RefreshKeyButtons();
         }
 
         // ── key_index / 色表槽位 互转（实测：颜色从 payload 字节 0 起，无前缀；包=idx/18，槽=idx%18）──
@@ -168,10 +237,11 @@ namespace KeyLightGui
         {
             if (!kbdMidi.IsOpen) return;
             int note = KeySoundMap.NoteOf(idx); if (note < 0) return;    // 该键没有对应音高
-            if (midiDown.ContainsKey(idx)) return;                    // 防系统重复事件
-            kbdMidi.NoteOn(note, 100, 0);
-            midiDown[idx] = note;
-            lblMidiDev.Text = $"{kbdMidi.DeviceName} · {name}→{note}";
+            if (midiDown.ContainsKey(idx)) return;                       // 防系统重复事件
+            int pitch = KeySoundMap.AudiblePitch(note);                  // 过低（27–39Hz）按八度折上来，否则听不见
+            kbdMidi.NoteOn(pitch, 100, 0);
+            midiDown[idx] = pitch;                                       // 松手要按同一个音高收
+            lblMidiDev.Text = $"{kbdMidi.DeviceName} · {name}→{KeySoundMap.NoteName(pitch)}";
         }
 
         void MidiKeyUp(int idx)
