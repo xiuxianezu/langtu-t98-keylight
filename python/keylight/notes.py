@@ -281,6 +281,25 @@ def keys_in_note_order() -> "list[tuple[int, int]]":
     return sorted(((i, n) for i, n in _key2note.items() if i and n), key=lambda p: (p[1], p[0]))
 
 
+# 发声时的「最低可听音」：E2 = 40。低于它的音（A0–D#2，27–39Hz 一带）在笔记本扬声器上
+# 基本是听不见的，GM 音色（尤其尼龙吉他）也没有这么低的采样，按下去就像"没发声"。
+AUDIBLE_LOW = 40
+
+
+def audible_pitch(note: int, low: int = AUDIBLE_LOW) -> int:
+    """把过低的音按八度折上来，保证按下去真能听见。
+
+    为什么需要：铺满后最下面两行（方向键、Z X C V…）拿到的是 A0–D#2，基频 27–39Hz，
+    笔记本扬声器放不出来、吉他音色也没有这么低的样本，用户听到的就是"方向键没声"。
+    这里只折"过低"的一侧（高音 7kHz 是听得见的，不动），而且只改发声音高，
+    关联表里显示的仍是原音高，键位/跟弹/瀑布流的对应关系都不变。
+    """
+    n = int(note)
+    while n < low and n + 12 <= 127:
+        n += 12
+    return n
+
+
 _NOTE_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 
 def note_name(note: int) -> str:

@@ -394,12 +394,31 @@ def test_sound_test_order() -> None:
     notes.reset_bindings()
 
 
+def test_audible_pitch() -> None:
+    """发声音域：过低音折上来（方向键 E1/F1 那种 27–43Hz 在扬声器上听不见），高音不动。"""
+    from keylight import notes
+
+    assert notes.audible_pitch(28) == 40, "E1 要折到 E2 才听得见"
+    assert notes.audible_pitch(29) == 41, "F1 → F2"
+    assert notes.audible_pitch(30) == 42, "F#1 → F#2"
+    assert notes.audible_pitch(21) == 45, "A0 折两次到 A2"
+    assert notes.audible_pitch(40) == 40, "E2 本身就在可听音域，不许动"
+    assert notes.audible_pitch(69) == 69, "A4 不动"
+    assert notes.audible_pitch(118) == 118, "高音不动（7kHz 是听得见的）"
+    # 方向键四颗：折完之后都必须 >= 40
+    for name in ("←", "↓", "→", "↑"):
+        idx = notes.index_of_name(name)
+        assert idx, f"{name} 应该有键位"
+        assert notes.audible_pitch(notes.note_of_index(idx)) >= 40, f"{name} 折完还是听不见"
+
+
 def main() -> int:
     tests = [test_protocol, test_colortable, test_layout, test_notes,
              test_device, test_smf_and_engines, test_follow_hands, test_midi_effects,
              test_piano_geometry, test_binding_map, test_waterfall_hands,
              test_bindings_roundtrip, test_single_instance, test_keyworker_cmd,
-             test_spread_all, test_first_run_fill, test_sound_test_order]
+             test_spread_all, test_first_run_fill, test_sound_test_order,
+             test_audible_pitch]
     for t in tests:
         t()
         print(f"✓ {t.__name__}")

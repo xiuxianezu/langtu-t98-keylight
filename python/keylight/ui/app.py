@@ -444,8 +444,9 @@ class App(tk.Tk):
             return
         note = note_of_index(idx)
         if self.key_midi.get() and self.midi_out.is_open and note:
-            self.midi_out.note_on(note, 100)
-            self.held[idx] = note
+            pitch = notes.audible_pitch(note)      # 过低（27–39Hz）按八度折上来，否则听不见
+            self.midi_out.note_on(pitch, 100)
+            self.held[idx] = pitch                  # 松手要按同一个音高收，不能记原音高
         if self.follow is not None:
             res = self.follow.press(idx, time.monotonic())
             if res == "hit":
@@ -478,6 +479,7 @@ class App(tk.Tk):
             self.on_key_press(idx)
             self.after(320, lambda: self.on_key_release(idx))
         elif self.midi_out.is_open:
+            pitch = notes.audible_pitch(pitch)
             self.midi_out.note_on(pitch, 100)
             self.after(320, lambda: self.midi_out.note_off(pitch))
 

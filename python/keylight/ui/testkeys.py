@@ -246,12 +246,13 @@ class KeyTestWindow(tk.Toplevel):
             self._sound_finish()
             return
         idx, note = self._snd_plan[self._snd_pos]
+        pitch = notes.audible_pitch(note)          # 过低音按八度折上来，跟真实按键发声一致
 
         # 1) 真发声：按下就安排松手，留一点余音，听起来像"叮—"
         try:
-            app.midi_out.note_on(note, 100)
+            app.midi_out.note_on(pitch, 100)
             self.after(min(int(self._delay * 700), 220),
-                       lambda n=note: app.midi_out.note_off(n))
+                       lambda n=pitch: app.midi_out.note_off(n))
         except Exception:                                  # pragma: no cover
             self._snd_fail.append(self._names.get(idx, str(idx)))
 
@@ -271,7 +272,9 @@ class KeyTestWindow(tk.Toplevel):
         self.bar["value"] = self._snd_pos
         self.lbl_prog.config(text=f"{self._snd_pos} / {len(self._snd_plan)}")
         self.lbl_snd.config(
-            text=f"{self._names.get(idx, idx)} → {notes.note_name(note)}（note {note}）")
+            text=(f"{self._names.get(idx, idx)} → {notes.note_name(pitch)}（note {pitch}）"
+                  if pitch == note else
+                  f"{self._names.get(idx, idx)} → {notes.note_name(note)} 折八度发 {notes.note_name(pitch)}"))
         self._snd_job = self.after(int(self._delay * 1000), self._sound_step)
 
     def _sound_finish(self) -> None:
@@ -314,10 +317,12 @@ class KeyTestWindow(tk.Toplevel):
             f"MIDI 输出：{self.app.midi_out.name or '—'}（后端 {self.app.midi_out.backend_name}）",
             f"关联表：{len(notes.bindings())} 个音 / 键盘 {len(self._caps)} 颗键",
             "",
-            "键名\tkey_index\t音名\tMIDI note\t结果",
+            "键名\tkey_index\t音名\tMIDI note\t发声音高\t结果",
         ]
         for idx, note in self._snd_plan:
-            lines.append(f"{caps.get(idx, '')}\t{idx}\t{notes.note_name(note)}\t{note}\t已发声")
+            pitch = notes.audible_pitch(note)
+            tail = "已发声" if pitch == note else f"已发声（折八度 {notes.note_name(pitch)}）"
+            lines.append(f"{caps.get(idx, '')}\t{idx}\t{notes.note_name(note)}\t{note}\t{pitch}\t{tail}")
         for name in self._snd_silent:
             lines.append(f"{name}\t\t—\t0\t没有音高（只亮不响）")
         for name in self._snd_fail:
