@@ -395,7 +395,8 @@ def test_sound_test_order() -> None:
 
 
 def test_audible_pitch() -> None:
-    """发声音域：过低音折上来（方向键 E1/F1 那种 27–43Hz 在扬声器上听不见），高音不动。"""
+    """发声音域：过低音折上来（方向键 E1/F1 那种 27–43Hz 在扬声器上听不见），
+    过高音折下来（数字行被铺到 F#7–A6，GM 音色在那里只剩一下"咔"，同样听着没声）。"""
     from keylight import notes
 
     assert notes.audible_pitch(28) == 40, "E1 要折到 E2 才听得见"
@@ -404,12 +405,20 @@ def test_audible_pitch() -> None:
     assert notes.audible_pitch(21) == 45, "A0 折两次到 A2"
     assert notes.audible_pitch(40) == 40, "E2 本身就在可听音域，不许动"
     assert notes.audible_pitch(69) == 69, "A4 不动"
-    assert notes.audible_pitch(118) == 118, "高音不动（7kHz 是听得见的）"
+    assert notes.audible_pitch(84) == 84, "C6 是上限，本身不动"
+    assert notes.audible_pitch(118) == 82, "A#8 折下来到 A#5"
+    assert notes.audible_pitch(102) == 78, "F#7（数字行 1）折到 F#5"
+    assert notes.audible_pitch(93) == 81, "A6（数字行 0）折到 A5"
     # 方向键四颗：折完之后都必须 >= 40
     for name in ("←", "↓", "→", "↑"):
         idx = notes.index_of_name(name)
         assert idx, f"{name} 应该有键位"
         assert notes.audible_pitch(notes.note_of_index(idx)) >= 40, f"{name} 折完还是听不见"
+    # 铺满后 98 颗键的发声音高都要落在 E2–C6（40–84）
+    notes.spread_all(21)
+    for idx, note in notes.keys_in_note_order():
+        p = notes.audible_pitch(note)
+        assert 40 <= p <= 84, f"{idx} 原音 {note} 折成 {p}，超出可听区间"
 
 
 def main() -> int:
