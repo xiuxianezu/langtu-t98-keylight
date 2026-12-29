@@ -253,3 +253,19 @@ pynput 的 `Key` 枚举里**没有** numpad 键（macOS 版连 NumLock 都没有
 ## 免责声明
 
 协议是从官方驱动的 HID 报文逆出来的，未做任何担保；据此操作造成的设备异常请自行承担。
+## 打包成 Windows exe（双击即用，目标机不用装 Python）
+
+在 Windows 上，`python\` 目录里执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build_win.ps1
+```
+
+脚本会建一个 `.venv-build`、装 `hidapi/mido/pynput/pyinstaller`，然后打出单文件
+`dist\狼途T98键灯.exe`（约 13 MB，含窗口图标、98 键键位表）。
+
+- 打包用的是最新 `main`，与本机 Python 版功能一致：98 键点灯、取色/色板/亮度、
+  按键转 MIDI、跟弹（左右手分色）、延音/揉音、虚拟 88 键、映射设置、瀑布流。
+- 首次运行 Windows 会弹一次「Windows Defender SmartScreen」提示，点「更多信息 → 仍要运行」即可。
+- 想改代码后重新打，直接再跑一遍脚本。
+
