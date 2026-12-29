@@ -25,6 +25,16 @@ COLOR_HIT = (255, 255, 255)     # 按对：白（和「按住就亮白」一致�
 COLOR_WRONG = (255, 200, 0)     # 弹错 / 错过：黄
 
 
+def hand_of(note: int) -> str:
+    """按音高判手：中央 C（含）以下左手 L，以上右手 R。瀑布流和跟弹共用这一套口径。"""
+    return "L" if note < SPLIT_PITCH else "R"
+
+
+def hex_of(color: tuple[int, int, int]) -> str:
+    """(0,200,90) -> '#00C85A'，给 tkinter 画布用。"""
+    return "#%02X%02X%02X" % color
+
+
 @dataclass
 class Step:
     time: float
@@ -58,7 +68,7 @@ class FollowEngine:
                 idx = key_of_note(n.pitch)      # 走可编辑的关联表：用户在「映射设置」里改完，跟弹立刻照新表走
                 if idx and idx not in keys:
                     keys.append(idx)
-                    hands[idx] = "L" if n.pitch < SPLIT_PITCH else "R"
+                    hands[idx] = hand_of(n.pitch)
             if keys:
                 keys_steps.append(Step(time=t, keys=keys, hands=hands))
         self.steps = keys_steps

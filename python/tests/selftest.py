@@ -250,10 +250,52 @@ def test_binding_map() -> None:
     assert len(notes.bindings()) == 35 and not notes.locked_notes()
 
 
+def test_waterfall_hands() -> None:
+    """瀑布流下落块按左右手分色：中央 C 以下绿、以上红；判定色不能和手色混淆。"""
+    from keylight.follow import SPLIT_PITCH, hand_of
+    from keylight.ui.waterfall import HAND_FILL, JUDGE_FILL, block_color
+
+    assert hand_of(59) == "L" and hand_of(60) == "R", "判手口径应是中央 C 划界"
+    assert block_color(48) == HAND_FILL["L"], "左手块应是绿色"
+    assert block_color(SPLIT_PITCH) == HAND_FILL["R"], "中央 C 归右手（红）"
+    assert block_color(72) == HAND_FILL["R"], "右手块应是红色"
+    assert HAND_FILL["L"] != HAND_FILL["R"], "左右手颜色必须不同"
+    for kind in ("perfect", "great", "good", "miss"):
+        c = block_color(48, kind)
+        assert c == JUDGE_FILL[kind], f"{kind} 应先用判定色"
+        assert c not in HAND_FILL.values(), f"{kind} 的判定色和左右手颜色撞了"
+
+
+def test_bindings_roundtrip() -> None:
+    """关联表导出 / 导入往返：map 与锁都要一致；坏条目跳过、不抛错。"""
+    import json
+
+    from keylight import notes
+
+    notes.reset_bindings()
+    total = len(notes.bindings())
+    assert notes.set_binding(21, 30)[0]
+    assert notes.set_lock(21, True)[0]
+    text = json.dumps(notes.export_saved(), ensure_ascii=False)   # 存成文件就是这串
+    notes.reset_bindings()
+    assert notes.key_of_note(21) == 0, "恢复默认后 A0 应该没绑键"
+    n = notes.apply_saved(json.loads(text))
+    assert notes.key_of_note(21) == 30, "导入后 A0 应回到 30 号键"
+    assert notes.is_locked(21), "锁定状态要跟着一起回来"
+    assert n == total + 1, f"导入后应有 {total + 1} 个音键对，实际 {n}"
+
+    # 坏数据：跳过非法条目，不能抛错，也不能把别的有效条目带坏
+    notes.apply_saved({"map": {"48": 82, "999": 3, "60": -5}, "locked": ["abc"]})
+    assert notes.key_of_note(48) == 82, "合法条目照常生效"
+    assert notes.locked_notes() == set(), "非数字锁条目应被忽略"
+    notes.reset_bindings()
+
+
 def main() -> int:
     tests = [test_protocol, test_colortable, test_layout, test_notes,
              test_device, test_smf_and_engines, test_follow_hands, test_midi_effects,
-             test_piano_geometry, test_binding_map]
+             test_piano_geometry, test_binding_map, test_waterfall_hands,
+             test_bindings_roundtrip]
     for t in tests:
         t()
         print(f"✓ {t.__name__}")

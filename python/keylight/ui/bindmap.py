@@ -6,14 +6,18 @@
 2. **互改**：左选音 + 右选键 → 点「关联」就把这个音绑到这颗键；原来占着这颗键的音
    自动让位（一对一，不会两颗键抢一个音）。也可以「按实物键绑定」——按一下真键盘就绑上。
 3. **互锁**：锁上的音键对，两边都改不了、也不会被别的音抢占（防手滑）。
+4. **搬表**：导出 / 导入 JSON，换机器或者备份同一套关联表时用。
 
 改完立刻生效并写进 ~/.keylight/bindings.json，下次启动照旧。
 """
 
 from __future__ import annotations
 
+import datetime
+import json
+import os
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 
 from .. import notes, store
 from ..layout import load_layout
@@ -51,7 +55,8 @@ class BindMapWindow(tk.Toplevel):
         w = min(max(760, self.winfo_reqwidth() + 40), self.winfo_screenwidth() - 40)
         h = min(max(440, self.winfo_reqheight() + 30), self.winfo_screenheight() - 80)
         self.geometry(f"{w}x{h}")
-        self.minsize(700, 400)
+        # 最小宽度不能小于工具条的请求宽度，否则「导出/导入」会被窗口边缘切掉
+        self.minsize(min(max(700, self.winfo_reqwidth()), self.winfo_screenwidth() - 40), 380)
 
     # ================= 搭界面 =================
     def _build(self) -> None:
@@ -80,6 +85,7 @@ class BindMapWindow(tk.Toplevel):
         self.btn_arm.pack(side="left")
         ttk.Button(bar1, text="恢复默认", width=9, command=self.reset).pack(side="left", padx=6)
 
+
         bar2 = ttk.Frame(self, padding=(10, 2, 10, 4))
         bar2.pack(fill="x")
         ttk.Button(bar2, text="关联（左音 → 右键）", width=18,
@@ -89,6 +95,7 @@ class BindMapWindow(tk.Toplevel):
         self.btn_lock.pack(side="left")
         ttk.Button(bar2, text="全部锁定", width=9, command=lambda: self.lock_all(True)).pack(side="left", padx=6)
         ttk.Button(bar2, text="全部解锁", width=9, command=lambda: self.lock_all(False)).pack(side="left")
+
 
         pane = ttk.PanedWindow(self, orient="horizontal")
         pane.pack(fill="both", expand=True, padx=10, pady=(2, 4))
@@ -129,6 +136,9 @@ class BindMapWindow(tk.Toplevel):
 
         foot = ttk.Frame(self, padding=(10, 0, 10, 8))
         foot.pack(fill="x")
+        # 搬表用的两个按钮放底部提示行右侧：上面两行工具条已经排得很满，放这里不挤
+        ttk.Button(foot, text="导入 JSON…", width=11, command=self.import_file).pack(side="right")
+        ttk.Button(foot, text="导出 JSON…", width=11, command=self.export_file).pack(side="right", padx=6)
         self.lbl_msg = ttk.Label(foot, text="选一个音、再选一颗键，点「关联」即可。", foreground="#9A9AA2")
         self.lbl_msg.pack(side="left", fill="x", expand=True)
 
@@ -313,6 +323,68 @@ class BindMapWindow(tk.Toplevel):
         self.lbl_msg.config(text=f"已恢复默认关联表（{n} 个音）")
         self._save()
         self.refresh()
+
+    # ---------- 导出 / 导入（换机器搬表用） ----------
+    def _suggest_path(self) -> str:
+        d = os.path.expanduser("~/.keylight")
+        os.makedirs(d, exist_ok=True)
+        return os.path.join(d, f"bindings-{datetime.date.today():%Y%m%d}.json")
+
+    def export_file(self) -> None:
+        """把当前关联表 + 锁存成一个 JSON 文件（人也能看懂：每个音叫 C4 ↔ K）。"""
+        path = filedialog.asksaveasfilename(
+            parent=self, title="导出关联表",
+            initialdir=os.path.dirname(self._suggest_path()),
+            initialfile=os.path.basename(self._suggest_path()),
+            defaultextension=".json", filetypes=[("JSON 文件", "*.json"), ("全部文件", "*.*")])
+        if not path:
+            return
+        self.lbl_msg.config(text=self.dump(path))
+
+    def dump(self, path: str) -> str:
+        """写文件本身（不弹对话框，方便脚本和自检直接调）。返回给人看的结果。"""
+        data = notes.export_saved()
+        data["app"] = "langtu-t98-keylight"
+        data["kind"] = "bindings"
+        data["version"] = 1
+        # notes 只是给人看的对照，导入时不会用它（以 map 为准）
+        data["notes"] = {str(n): f"{notes.note_name(n)} ↔ {notes.key_name_of_index(i)}"
+                         for n, i in sorted(notes.bindings().items())}
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+        except OSError as e:
+            return f"导出失败：{e}"
+        return f"已导出 {len(data['map'])} 个音键对、{len(data['locked'])} 个锁 → {os.path.basename(path)}"
+
+    def import_file(self) -> None:
+        path = filedialog.askopenfilename(
+            parent=self, title="导入关联表",
+            initialdir=os.path.dirname(self._suggest_path()),
+            filetypes=[("JSON 文件", "*.json"), ("全部文件", "*.*")])
+        if not path:
+            return
+        if not messagebox.askokcancel("导入关联表", "导入会覆盖当前关联表和锁定状态，继续？"):
+            return
+        _ok, msg = self.load(path)
+        self.lbl_msg.config(text=msg)
+
+    def load(self, path: str) -> tuple[bool, str]:
+        """读文件并应用（不弹对话框）。返回 (是否成功, 说明)。"""
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, ValueError) as e:
+            return False, f"读不了这个文件：{e}"
+        if not isinstance(data, dict) or not isinstance(data.get("map"), dict):
+            return False, "这不是关联表 JSON（里面要有 map 字段）"
+        n = notes.apply_saved(data)
+        if not store.save_bindings(notes.export_saved()):
+            self.lbl_msg.config(text="导入成功，但写不进 ~/.keylight/bindings.json（只在本次运行有效）")
+        self.app.on_bindings_changed()
+        self.refresh()
+        return True, (f"已导入 {n} 个音键对、{len(notes.locked_notes())} 个锁"
+                      f" ← {os.path.basename(path)}")
 
     # ---------- 按实物键绑定 ----------
     def arm_capture(self) -> None:

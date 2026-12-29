@@ -6,6 +6,7 @@ import time
 import tkinter as tk
 from tkinter import ttk
 
+from ..follow import COLOR_LEFT, COLOR_RIGHT, SPLIT_PITCH, hand_of, hex_of
 from ..game import GameEngine
 from ..notes import key_name_of_index, note_name, key_of_note
 from ..smf import Song
@@ -13,6 +14,16 @@ from ..smf import Song
 JUDGE_Y_GAP = 78          # 判定线离底边的距离
 BLOCK_H = 14
 COUNTDOWN = 3.0
+
+# 下落块按左右手分色：左手绿、右手红。比键帽板暗一档，判定后换成下面那套亮色，
+# 这样「还没弹（暗）」和「已经判了（亮）」一眼能分开，绿色也不会和 Perfect 的亮绿混在一起。
+HAND_FILL = {"L": "#1FA85C", "R": "#C0392B"}
+JUDGE_FILL = {"perfect": "#FFFFFF", "great": "#38E07A", "good": "#FFD24A", "miss": "#E04040"}
+
+
+def block_color(pitch: int, judged: str = "") -> str:
+    """下落块颜色：未判定按左右手分色，判定后按等级着色（有待判定优先用等级色）。"""
+    return JUDGE_FILL.get(judged) or HAND_FILL[hand_of(pitch)]
 
 
 class WaterfallWindow(tk.Toplevel):
@@ -55,6 +66,8 @@ class WaterfallWindow(tk.Toplevel):
         self.lbl_combo.pack(side="left", padx=6)
         self.lbl_stat = ttk.Label(bar, text="", foreground="#9A9AA4")
         self.lbl_stat.pack(side="left", padx=8)
+        ttk.Label(bar, text="左手=绿 · 右手=红 · 判定后：白/亮绿/黄/红",
+                  foreground="#8E8E9A").pack(side="right")
 
         self.canvas = tk.Canvas(self, bg="#121216", highlightthickness=0, height=520)
         self.canvas.pack(fill="both", expand=True)
@@ -135,6 +148,14 @@ class WaterfallWindow(tk.Toplevel):
             c.create_line(0, i * 6, w, i * 6, fill="#121216", width=6,
                           stipple="gray12" if i < 3 else "gray25")
 
+        # 左右手分界线：按音高剖成两半，往中间看一眼就知道哪边是左手
+        split_at = next((i for i, p in enumerate(pitches) if p >= SPLIT_PITCH), len(pitches))
+        if 0 < split_at < len(pitches):
+            sx = x0 + split_at * col_w
+            c.create_line(sx, 0, sx, judge_y, fill="#3A3A44", width=1, dash=(4, 6))
+            c.create_text(sx - 8, 10, text="左", anchor="e", fill="#6E6E7A", font=("", 8))
+            c.create_text(sx + 8, 10, text="右", anchor="w", fill="#6E6E7A", font=("", 8))
+
         t = self.engine.elapsed(now) if self.state == "running" else 0.0
         for b in self.engine.visible(now, approach=h / self.px_per_sec * self.engine.speed * 0.9):
             cx = x0 + b.col * col_w + col_w / 2
@@ -142,15 +163,7 @@ class WaterfallWindow(tk.Toplevel):
             y = judge_y - dt * self.px_per_sec / self.engine.speed
             if y < -BLOCK_H:
                 continue
-            color = "#4FC3F7"
-            if b.judged == "perfect":
-                color = "#38E07A"
-            elif b.judged == "great":
-                color = "#B6E33A"
-            elif b.judged == "good":
-                color = "#FFD24A"
-            elif b.judged == "miss":
-                color = "#E04040"
+            color = block_color(b.pitch, b.judged)
             half = col_w / 2 - 2
             c.create_rectangle(cx - half, y - BLOCK_H / 2, cx + half, y + BLOCK_H / 2,
                                fill=color, outline="")
@@ -161,9 +174,13 @@ class WaterfallWindow(tk.Toplevel):
             cx = x0 + i * col_w + col_w / 2
             idx = key_of_note(p)
             name = key_name_of_index(idx) or "-"
-            c.create_text(cx, judge_y + 16, text=name, fill="#D8D8E0",
+            hand_rgb = COLOR_LEFT if hand_of(p) == "L" else COLOR_RIGHT
+            half = col_w / 2 - 2
+            c.create_rectangle(cx - half, judge_y + 2, cx + half, judge_y + 5,
+                               fill=HAND_FILL[hand_of(p)], outline="")
+            c.create_text(cx, judge_y + 17, text=name, fill=hex_of(hand_rgb),
                           font=("", 8, "bold"))
-            c.create_text(cx, judge_y + 34, text=note_name(p), fill="#7E7E8C", font=("", 7))
+            c.create_text(cx, judge_y + 35, text=note_name(p), fill="#7E7E8C", font=("", 7))
 
         # 倒计时
         if self.state == "countdown":
