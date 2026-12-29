@@ -375,12 +375,31 @@ def test_first_run_fill() -> None:
     notes.reset_bindings()
 
 
+def test_sound_test_order() -> None:
+    """「全部发声测试」的播放清单：只列有音的键，从低到高，音高不重复。"""
+    from keylight import notes
+
+    notes.reset_bindings()
+    plan = notes.keys_in_note_order()
+    assert len(plan) == 35, f"出厂表应有 35 个音，实际 {len(plan)}"
+    assert all(i and n for i, n in plan), "清单里不能有 key_index=0 或 note=0 的行"
+
+    notes.spread_all()
+    plan = notes.keys_in_note_order()
+    assert len(plan) == 98, f"铺满后应有 98 颗，实际 {len(plan)}"
+    pitches = [n for _, n in plan]
+    assert pitches == sorted(pitches), "发声测试必须从最低音往高排"
+    assert len(set(pitches)) == 98, "音高不能重复，否则两颗键会抢同一个音"
+    assert len({i for i, _ in plan}) == 98, "key_index 也不能重复"
+    notes.reset_bindings()
+
+
 def main() -> int:
     tests = [test_protocol, test_colortable, test_layout, test_notes,
              test_device, test_smf_and_engines, test_follow_hands, test_midi_effects,
              test_piano_geometry, test_binding_map, test_waterfall_hands,
              test_bindings_roundtrip, test_single_instance, test_keyworker_cmd,
-             test_spread_all, test_first_run_fill]
+             test_spread_all, test_first_run_fill, test_sound_test_order]
     for t in tests:
         t()
         print(f"✓ {t.__name__}")

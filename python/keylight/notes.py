@@ -273,8 +273,15 @@ def export_saved() -> dict:
     }
 
 
-_NOTE_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+def keys_in_note_order() -> "list[tuple[int, int]]":
+    """所有绑了音的键，按音高从低到高排：[(key_index, note), …]。
 
+    「全部发声测试」就按这个顺序一颗一颗弹：从最低音往上走，中间少一个音立刻听出来。
+    """
+    return sorted(((i, n) for i, n in _key2note.items() if i and n), key=lambda p: (p[1], p[0]))
+
+
+_NOTE_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 
 def note_name(note: int) -> str:
     """60 -> C4（科学音高，中央 C = C4）。"""
