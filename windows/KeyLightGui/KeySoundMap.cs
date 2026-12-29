@@ -164,16 +164,28 @@ namespace KeyLightGui
         public const int AudibleLow = 40;
 
         /// <summary>
-        /// 把过低的音按八度折上来，保证按下去真能听见。只改"发声音高"，不动映射表，
-        /// 键位/跟弹/瀑布流的对应关系都不变（高音 7kHz 是听得见的，不动）。
-        /// 实测问题：方向键拿到 E1/F1/F#1（41–46Hz），用户听到的就是"方向键没声"。
+        /// 可听上限：C6 = 84（约 1046Hz）。
+        /// 再往上（C#6–A#8）GM 尼龙吉他/钢琴这类音色已经超出采样区，只剩一下"咔"，
+        /// 用户听到的同样是"这颗键没声音"——数字行被铺到 F#7–A6 就是这么被他发现的。
+        /// </summary>
+        public const int AudibleHigh = 84;
+
+        /// <summary>
+        /// 把超出可听区间的音按八度折回来，保证按下去真能听见。只改"发声音高"，不动映射表，
+        /// 键位/跟弹/瀑布流的对应关系都不变。
+        /// 实测问题①：方向键拿到 E1/F1/F#1（41–46Hz），听着就是"方向键没声"；
+        /// 实测问题②：数字行被铺到 F#7–A6（2.6–3kHz）、小键盘 7/8/9 到 G#5–A#5，同样听着没声。
         /// </summary>
         public static int AudiblePitch(int note)
         {
             if (note < 0) return note;
-            while (note < AudibleLow && note + 12 <= 127) note += 12;
+            while (note < AudibleLow && note + 12 <= 127) note += 12;   // 太低：往上折
+            while (note > AudibleHigh && note - 12 >= 0) note -= 12;    // 太高：往下折
             return note;
         }
+
+        /// <summary>这个音有没有被折过八度（给测试窗口显示"原音 X → 发 Y"用）。</summary>
+        public static bool WasFolded(int note) => note >= 0 && AudiblePitch(note) != note;
 
         /// <summary>按音高从低到高排出全部有音的键：(key_index, note)。「全部发声测试」照这个顺序弹。</summary>
         public static List<(int idx, int note)> InNoteOrder()

@@ -135,6 +135,35 @@ namespace KeyLightGui
             return KeyMap.Pos.TryGetValue(name, out var p) ? p.Packet * 18 + p.Slot + 1 : -1;
         }
 
+        /// <summary>
+        /// 按键报文诊断：只有设了环境变量 KEYLIGHT_DEBUG=1 才写
+        /// %USERPROFILE%\.keylight\key-debug.txt，用来核对"某颗键到底有没有被认出来"。
+        /// </summary>
+        static readonly bool DbgLogOn = Environment.GetEnvironmentVariable("KEYLIGHT_DEBUG") == "1";
+
+        static void KeyDebug(int code, string name, int idx)
+        {
+            if (!DbgLogOn) return;
+            try
+            {
+                string dir = System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".keylight");
+                System.IO.Directory.CreateDirectory(dir);
+
+                string vk = "0x" + (code & 0xFF).ToString("X2");
+                string scan = "0x" + ((code >> 8) & 0xFF).ToString("X2");
+                string dirWord = (code & KeyHook.UpFlag) != 0 ? "up" : "down";
+                string nm = name == null ? "(null)" : name;
+                string line = DateTime.Now.ToString("HH:mm:ss.fff")
+                            + "\tvk=" + vk + "\tscan=" + scan + "\t" + dirWord
+                            + "\tname=" + nm + "\tidx=" + idx
+                            + "\tnote=" + KeySoundMap.NoteOf(idx) + "\r\n";
+
+                System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "key-debug.txt"), line);
+            }
+            catch { }
+        }
+
         // ── 生命周期 ──
         void MainForm_Load(object sender, EventArgs e)
         {
@@ -578,6 +607,7 @@ namespace KeyLightGui
                 bool isUp = (code & KeyHook.UpFlag) != 0;
                 string name = KeyHook.VkToName(code);
                 int idx = IdxOfName(name);
+                KeyDebug(code, name, idx);
 
                 // 瀑布流打开时按键全部交给游戏窗口（不再走点灯/MIDI/计数）
                 if (game != null && !game.IsDisposed)
