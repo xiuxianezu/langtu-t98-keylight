@@ -202,6 +202,18 @@ def platform_hint() -> str:
 
 
 
+def keyworker_cmd() -> list[str]:
+    """按键子进程的启动命令。
+
+    源码运行：`python -m keylight.keyworker`
+    打包运行：`狼途T98键灯.exe --keyworker`（冻结后 sys.executable 就是 exe，
+             不能再靠 -m，否则会被当成命令行参数进 cli 分支）
+    """
+    if getattr(sys, "frozen", False):
+        return [sys.executable, "--keyworker"]
+    return [sys.executable, "-m", "keylight.keyworker"]
+
+
 class SubprocessKeyListener:
     """把 pynput 放到子进程里跑（原因见 keylight/keyworker.py 顶部说明）。
 
@@ -242,9 +254,12 @@ class SubprocessKeyListener:
         kwargs = {}
         if sys.platform == "win32":
             kwargs["creationflags"] = 0x08000000              # CREATE_NO_WINDOW：不要弹黑框
+        # 打包成 exe 后 sys.executable 是那个 exe（带 -m 启动会进命令行分支），
+        # 所以冻结环境改用 "--keyworker" 走同一个 exe 的内部子命令；源码环境仍走 -m。
+        cmd = keyworker_cmd()
         try:
             self._proc = subprocess.Popen(
-                [sys.executable, "-m", "keylight.keyworker"],
+                cmd,
                 stdin=subprocess.PIPE,          # 留着这个管道：父进程一死它就 EOF，worker 据此自杀
                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                 env=env, text=True, encoding="utf-8", errors="replace", **kwargs,

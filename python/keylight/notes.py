@@ -180,6 +180,46 @@ def reset_bindings(keep_locks: bool = False) -> int:
     return len(_bind)
 
 
+def spread_all(start_note: int = 21) -> tuple[int, int]:
+    """一键铺满：把界面上所有键帽按"行→列"（从上到下、从左到右）依次配成半音阶。
+
+    为什么要这个：出厂表只有 35 个白键音（C2–A6），字母区一大半键（Q W E R T、
+    A S D F…）按下去只亮灯不出声，看着像"坏了"。铺满之后每颗键都有音，
+    而且"同一行里越靠右越高、越往上越高"，摸一遍就知道规律。
+
+    98 颗键要 98 个音，所以音高会一路排到 C8 以上；88 键钢琴条只画到 C8，
+    最高的那几个音听得到但在钢琴条上看不到，属正常。
+
+    返回 (绑上的键数, 最高音)。
+    """
+    from .layout import load_layout
+
+    # 从最下面一行往上排：最底一行是最低音区，越往上越高（跟钢琴"低音在下"一致）
+    caps = sorted(load_layout(), key=lambda c: (-c.y, c.x))
+    _bind.clear()
+    _key2note.clear()
+    _locked.clear()
+
+    note = start_note
+    seen = set()
+    for cap in caps:
+        if cap.index in seen or not key_name_of_index(cap.index):
+            continue
+        seen.add(cap.index)
+        if note > 127:                                  # MIDI 上限，再多也不给了
+            break
+        _bind[note] = cap.index
+        _key2note[cap.index] = note
+        note += 1
+
+    # KEY_TO_NOTE 在模块加载时就是 _key2note 的同一个对象，直接 clear() 会把自己清空；
+    # 只有两者不是同一个对象（reset/apply 换过新 dict）时才需要先清再同步。
+    if KEY_TO_NOTE is not _key2note:
+        KEY_TO_NOTE.clear()
+    KEY_TO_NOTE.update(_key2note)
+    return len(_key2note), max(_bind) if _bind else 0
+
+
 def apply_saved(data: object) -> int:
     """从存档（bindings.json）恢复关联表与锁；坏数据就保持默认，不抛错。"""
     n = reset_bindings()

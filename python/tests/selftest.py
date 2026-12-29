@@ -291,11 +291,71 @@ def test_bindings_roundtrip() -> None:
     notes.reset_bindings()
 
 
+def test_single_instance() -> None:
+    """单实例守卫：第一次拿到锁，第二次必须被拦下（否则双击两下就会抢设备）。"""
+    from keylight import single_instance as SI
+
+    title = "狼途 T98 键灯 · 单元测试"
+    assert SI.acquire(title) is True, "第一次启动应该拿到锁"
+    assert SI.acquire(title) is False, "第二次启动应该被拦下"
+
+
+def test_keyworker_cmd() -> None:
+    """按键子进程命令：源码走 -m，打包后走 exe 的 --keyworker。"""
+    from keylight import keys as K
+
+    plain = K.keyworker_cmd()
+    assert plain[1:] == ["-m", "keylight.keyworker"], f"源码命令不对：{plain}"
+
+    old = getattr(sys, "frozen", None)
+    sys.frozen = True                       # 假装自己是 PyInstaller 打出来的 exe
+    try:
+        frozen = K.keyworker_cmd()
+        assert frozen[1:] == ["--keyworker"], f"打包后应该用 --keyworker：{frozen}"
+    finally:
+        if old is None:
+            del sys.frozen
+        else:
+            sys.frozen = old
+
+
+def test_spread_all() -> None:
+    """全部铺满：98 颗键全都要有音，且按 行（自下而上）→ 列（左→右）连续升高。"""
+    from keylight import notes
+    from keylight.layout import load_layout
+
+    notes.reset_bindings()
+    caps = load_layout()
+    first = {}                                  # 同一个 key_index 可能有多块键帽，取第一块
+    for c in caps:
+        first.setdefault(c.index, c)
+
+    n, top = notes.spread_all()
+    assert n == len(first), f"应该 {len(first)} 颗键都有音，实际 {n}"
+    for idx in first:
+        assert notes.note_of_index(idx) != 0, f"{notes.key_name_of_index(idx)} 还是没音"
+
+    order = sorted(first.values(), key=lambda c: (-c.y, c.x))
+    vals = [notes.note_of_index(c.index) for c in order]
+    assert vals == sorted(vals), "音高应该随 行（自下而上）→ 列（左→右）单调升高"
+    assert vals == list(range(21, 21 + len(vals))), "应该是从 A0 起的连续半音"
+    assert top == vals[-1]
+
+    # 用户实测报过的 E 键：铺满后必须能发声（出厂表里它是没音的）
+    notes.reset_bindings()
+    e = notes.index_of_name("E")
+    assert notes.note_of_index(e) == 0, "出厂表里 E 本来就没绑音"
+    notes.spread_all()
+    assert notes.note_of_index(e) != 0, "铺满后 E 必须有音"
+    notes.reset_bindings()
+
+
 def main() -> int:
     tests = [test_protocol, test_colortable, test_layout, test_notes,
              test_device, test_smf_and_engines, test_follow_hands, test_midi_effects,
              test_piano_geometry, test_binding_map, test_waterfall_hands,
-             test_bindings_roundtrip]
+             test_bindings_roundtrip, test_single_instance, test_keyworker_cmd,
+             test_spread_all]
     for t in tests:
         t()
         print(f"✓ {t.__name__}")

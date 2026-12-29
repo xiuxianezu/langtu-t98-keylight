@@ -20,4 +20,8 @@ venv/
 build/
 .venv-build/
 *.spec
+dist*/
+build_*/
+*.spec
+python/t_*.py
 

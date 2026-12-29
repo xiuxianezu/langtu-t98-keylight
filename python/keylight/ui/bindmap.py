@@ -84,6 +84,8 @@ class BindMapWindow(tk.Toplevel):
         self.btn_arm = ttk.Button(bar1, text="按实物键绑定", width=14, command=self.arm_capture)
         self.btn_arm.pack(side="left")
         ttk.Button(bar1, text="恢复默认", width=9, command=self.reset).pack(side="left", padx=6)
+        # 出厂表只有 35 个白键音，字母区大半点下去不响；这个按钮一键把 98 颗键全铺上音
+        ttk.Button(bar1, text="全部铺满", width=9, command=self.spread).pack(side="left")
 
 
         bar2 = ttk.Frame(self, padding=(10, 2, 10, 4))
@@ -323,6 +325,24 @@ class BindMapWindow(tk.Toplevel):
         self.lbl_msg.config(text=f"已恢复默认关联表（{n} 个音）")
         self._save()
         self.refresh()
+
+    def spread(self) -> None:
+        """一键铺满：98 颗键全都有音（从下往上、从左往右依次升高）。
+
+        出厂表只有白键 35 个音，Q W E R T / A S D F 这些键按下去只亮不响，
+        用户会以为按键坏了。铺满之后每颗键都发声，规律也直观。
+        """
+        if not messagebox.askokcancel(
+                "全部铺满",
+                "把 98 颗键全部重新配成半音阶（从最低一行往上一行一行升，行内从左往右升）。\n\n"
+                "• 现在的手工关联会被覆盖；想留着就先「导出 JSON」备份。\n"
+                "• 铺满后每颗键都会发声，个别高音超出 88 键钢琴条显示范围属正常。\n\n继续吗？"):
+            return
+        n, top = notes.spread_all()
+        self.lbl_msg.config(text=f"已铺满：{n} 颗键都有音，最高到 {notes.note_name(top)}")
+        self._save()
+        self.refresh()
+        self.app.on_bindings_changed()
 
     # ---------- 导出 / 导入（换机器搬表用） ----------
     def _suggest_path(self) -> str:

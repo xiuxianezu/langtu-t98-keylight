@@ -157,6 +157,10 @@ keylight/
 - **互锁**：锁上的一对两边都改不了，也不能被别的音抢占（防手滑）。可单条锁，也可「全部锁定 / 全部解锁」。
 - 顶部可按「全部 / 已关联 / 未关联 / 已锁定」筛选，也能按音名（C4）或键名（K）搜索。
 - 「恢复默认」回到出厂表（35 个音）。
+- **「全部铺满」**：出厂表只有 35 个白键音（C2–A6），所以字母区一大半键
+  （`Q W E R T`、`A S D F`…）按下去只亮灯不出声，容易以为键坏了。这个按钮把 98 颗键
+  按「最下一行起、行内从左到右」依次配成半音阶，**每颗键都有音**：同一行越靠右越高，
+  越往上越高（`Z X C V …` 低音区，`Q W E R T` 中音区，F 行最高）。
 - **导出 / 导入 JSON**：把整张表连锁定状态存成一个人也能看懂的文件（`"notes": {"60": "C4 ↔ K"}`），
   换机器或换环境时导入即用；导入前会确认覆盖，坏文件（缺 `map`、不是 JSON）只报错不改表。
 
@@ -253,7 +257,7 @@ pynput 的 `Key` 枚举里**没有** numpad 键（macOS 版连 NumLock 都没有
 ## 免责声明
 
 协议是从官方驱动的 HID 报文逆出来的，未做任何担保；据此操作造成的设备异常请自行承担。
-## 打包成 Windows exe（双击即用，目标机不用装 Python）
+## 打包成 Windows 版（双击即用，目标机不用装 Python）
 
 在 Windows 上，`python\` 目录里执行：
 
@@ -261,11 +265,23 @@ pynput 的 `Key` 枚举里**没有** numpad 键（macOS 版连 NumLock 都没有
 powershell -ExecutionPolicy Bypass -File build_win.ps1
 ```
 
-脚本会建一个 `.venv-build`、装 `hidapi/mido/pynput/pyinstaller`，然后打出单文件
-`dist\狼途T98键灯.exe`（约 13 MB，含窗口图标、98 键键位表）。
+脚本建 `.venv-build`、装 `hidapi/mido/pynput/pyinstaller`，一次打两份：
 
-- 打包用的是最新 `main`，与本机 Python 版功能一致：98 键点灯、取色/色板/亮度、
-  按键转 MIDI、跟弹（左右手分色）、延音/揉音、虚拟 88 键、映射设置、瀑布流。
-- 首次运行 Windows 会弹一次「Windows Defender SmartScreen」提示，点「更多信息 → 仍要运行」即可。
-- 想改代码后重新打，直接再跑一遍脚本。
+| 版本 | 位置 | 特点 |
+| --- | --- | --- |
+| 单文件版 | `dist\狼途T98键灯.exe`（约 13 MB） | 一个文件就能拷走，首次启动要解包，慢 2~5 秒 |
+| 文件夹版 | `dist\狼途T98键灯\狼途T98键灯.exe`（约 27 MB） | 启动 2 秒内，最不容易被杀软误拦，日常用这个 |
+
+两份功能完全一样：98 键点灯 / 取色色板亮度 / 按键转 MIDI / 跟弹（左右手分色）/
+延音揉音 / 虚拟 88 键 / 映射设置 / 瀑布流。
+
+打包相关细节：
+
+- 打包用的是最新 `main`。图标 `assets\keylight.ico/.png` 和键位表
+  `keylight\data\layout.json` 都打进包里，所以 `--add-data` 不能省。
+- 按键监听是同一个 exe 加 `--keyworker` 跑子进程（源码版走 `-m keylight.keyworker`），
+  冻结后不能再用 `-m`，见 `keys.py:keyworker_cmd()`。
+- **单实例**：第二次双击不会再开一个抢设备的窗口，只会把已有窗口提到前面。
+- 启动或运行崩了会写 `~/.keylight/startup.log` 并弹错误框，不再静默消失。
+- 首次运行若弹「Windows Defender SmartScreen」，点「更多信息 → 仍要运行」。
 
